@@ -90,9 +90,9 @@ body.vr #app>div{display:none}
  <div class="seg" id="mode"><button class="b on" data-m="orbit">Orbitar</button><button class="b" data-m="walk">Caminhar</button><button class="b" data-m="measure">Medir</button></div>
  <button class="b" id="vrBtn" style="width:100%;justify-content:center;margin-top:6px;padding:10px">Óculos VR (VR Box / Cardboard)</button>
  <h4>Cenário</h4>
- <div class="seg" id="scen"><button class="b on" data-s="dia">Dia comum</button><button class="b" data-s="louvor">Culto · louvor</button><button class="b" data-s="prega">Culto · palavra</button></div>
+ <div class="seg" id="scen"><button class="b" data-s="dia">Dia comum</button><button class="b" data-s="louvor">Culto · louvor</button><button class="b on" data-s="prega">Culto · palavra</button></div>
  <h4>Horário</h4>
- <div class="seg" id="tod"><button class="b on" data-t="dia">Dia</button><button class="b" data-t="tarde">Fim de tarde</button><button class="b" data-t="noite">Noite</button></div>
+ <div class="seg" id="tod"><button class="b" data-t="dia">Dia</button><button class="b on" data-t="tarde">Fim de tarde</button><button class="b" data-t="noite">Noite</button></div>
  <h4>Camadas</h4>
  <div id="toggles"></div>
  <h4>Projeto</h4>
@@ -832,7 +832,7 @@ palm(FUR.L1, 193.18, 12.08, H + 0.5, 1.6);
 const ledC = document.createElement('canvas'); ledC.width = 1024; ledC.height = 512; const ledX = ledC.getContext('2d');
 const ledT = new THREE.CanvasTexture(ledC); ledT.colorSpace = THREE.SRGBColorSpace;
 const ledMat = new THREE.MeshStandardMaterial({color: 0x000000, emissive: 0xffffff, emissiveMap: ledT, emissiveIntensity: 1.1, roughness: .3});
-let ledMode = 'dia', ledT0 = 0;
+let ledMode = 'prega', ledT0 = 0;
 function drawLED(t) {
   const x = ledX, w = 1024, h = 512;
   const g = x.createLinearGradient(0, 0, w, h);
@@ -1641,7 +1641,7 @@ function makeComposer() {
 if (state.hq) { try { makeComposer(); } catch (e) { state.hq = false; console.warn(e); } }
 addEventListener('resize', () => { if (composer) composer.setSize(innerWidth, innerHeight); });
 const clock = new THREE.Clock();
-setTOD('dia'); setScenario('dia');
+setTOD('tarde'); setScenario('prega'); ledMode = 'prega'; drawLED(0);
 const fitFov = () => { camera.fov = innerWidth / innerHeight < 1 ? 66 : 50; };
 fitFov(); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
 function onResize() { if (vr.on) vrTargets(); fitFov(); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); css.setSize(innerWidth, innerHeight); }
