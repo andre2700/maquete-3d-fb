@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Família Brave · Estudo 2 · Maquete 3D</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
@@ -45,6 +46,10 @@ canvas{display:block;touch-action:none}
 #gyro{display:none;position:fixed;right:14px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:6;appearance:none;border:1px solid var(--bd);background:var(--bg);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--tx);font:600 13px/1 inherit;font-family:inherit;padding:12px 16px;border-radius:30px;box-shadow:0 4px 18px rgba(0,0,0,.35)}
 #gyro.on{background:var(--ac);color:#15161a;border-color:var(--ac)}
 body.walking.touch #cyc{display:none}
+#vrExit{display:none;position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:20;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.5);color:#fff;font-size:16px}
+body.vr #panel,body.vr #fab,body.vr #cyc,body.vr #top,body.vr #hint,body.vr #joy,body.vr #gyro,body.vr #loading{display:none!important}
+body.vr #vrExit{display:block}
+body.vr #app>div{display:none}
 #cyc{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:stretch;z-index:6;background:var(--bg);border:1px solid var(--bd);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:30px;box-shadow:0 4px 18px rgba(0,0,0,.35);overflow:hidden}
 #cyc button{appearance:none;border:none;background:none;color:var(--tx);font:600 13px/1 inherit;font-family:inherit;cursor:pointer;padding:12px 14px}
 #cyc #cycPrev{padding:12px 12px;color:var(--mu);font-size:16px}
@@ -75,6 +80,7 @@ body.walking.touch #cyc{display:none}
  <div class="row" id="views"></div>
  <h4>Navegação</h4>
  <div class="seg" id="mode"><button class="b on" data-m="orbit">Orbitar</button><button class="b" data-m="walk">Caminhar</button><button class="b" data-m="measure">Medir</button></div>
+ <button class="b" id="vrBtn" style="width:100%;justify-content:center;margin-top:6px;padding:10px">Óculos VR (VR Box / Cardboard)</button>
  <h4>Cenário</h4>
  <div class="seg" id="scen"><button class="b on" data-s="dia">Dia comum</button><button class="b" data-s="louvor">Culto · louvor</button><button class="b" data-s="prega">Culto · palavra</button></div>
  <h4>Horário</h4>
@@ -89,6 +95,7 @@ body.walking.touch #cyc{display:none}
 <div id="cyc"><button id="cycPrev" aria-label="Vista anterior">‹</button><button id="cycNext"><span id="cycName">Vista geral</span><small id="cycNum">1/8</small><b>›</b></button></div>
 <div id="joy"><i></i></div>
 <button id="gyro">Girar com o celular</button>
+<button id="vrExit" aria-label="Sair do VR">✕</button>
 <div id="hint">Arraste para girar · pinça/scroll para zoom · dois dedos para mover</div>
 <script type="module">
 import * as THREE from 'three';
@@ -1098,7 +1105,8 @@ function walkStep(dt) {
   const k = walk.keys; let f = 0, s = 0;
   if (k.KeyW || k.ArrowUp) f += 1; if (k.KeyS || k.ArrowDown) f -= 1; if (k.KeyA || k.ArrowLeft) s -= 1; if (k.KeyD || k.ArrowRight) s += 1;
   f -= walk.joy[1]; s += walk.joy[0];
-  const sp = (k.ShiftLeft || k.ShiftRight ? 3.6 : 1.6) * dt;
+  if (vr.on) { const [vf, vs] = readVRInput(); f += vf; s += vs; }
+  const sp = (k.ShiftLeft || k.ShiftRight ? 3.6 : vr.on ? 1.3 : 1.6) * dt;
   const fw = new THREE.Vector3(-Math.sin(walk.yaw), 0, -Math.cos(walk.yaw)), rt = new THREE.Vector3(Math.cos(walk.yaw), 0, -Math.sin(walk.yaw));
   const mv = fw.multiplyScalar(f).add(rt.multiplyScalar(s)); const L = mv.length();
   if (L > 0.01) {
@@ -1138,6 +1146,99 @@ function measureClick(e) {
   }
 }
 
+// ---------- VR (óculos tipo VR Box / Cardboard) ----------
+const vr = {on: false, ipd: 0.064, k1: 0.22, k2: 0.12, zoom: 0.78, lens: true, auto: false, rtL: null, rtR: null, pad: {}, mouse: [0, 0, 0], hudT: 0};
+const stereo = new THREE.StereoCamera(); stereo.aspect = 0.5;
+const vrScene = new THREE.Scene(), vrCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const vrMat = side => new THREE.ShaderMaterial({uniforms: {tex: {value: null}, k1: {value: vr.k1}, k2: {value: vr.k2}, zoom: {value: vr.zoom}, lens: {value: 1}},
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+  fragmentShader: `uniform sampler2D tex; uniform float k1, k2, zoom, lens; varying vec2 vUv;
+    void main(){ vec2 c = vUv * 2. - 1.; vec2 d = c;
+      if (lens > .5) { float r2 = dot(c, c); d = c * (1. + k1 * r2 + k2 * r2 * r2) * zoom; }
+      if (abs(d.x) > 1. || abs(d.y) > 1.) { gl_FragColor = vec4(0., 0., 0., 1.); return; }
+      gl_FragColor = vec4(texture2D(tex, d * .5 + .5).rgb, 1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`, depthTest: false, depthWrite: false});
+const vrL = new THREE.Mesh(new THREE.PlaneGeometry(1, 2).translate(-.5, 0, 0), vrMat()), vrR = new THREE.Mesh(new THREE.PlaneGeometry(1, 2).translate(.5, 0, 0), vrMat());
+vrScene.add(vrL, vrR);
+function vrTargets() {
+  const pr = Math.min(devicePixelRatio, 1.5), w = Math.round(innerWidth / 2 * pr), h = Math.round(innerHeight * pr);
+  for (const k of ['rtL', 'rtR']) { if (vr[k]) vr[k].dispose(); vr[k] = new THREE.WebGLRenderTarget(w, h, {type: THREE.HalfFloatType}); }
+  vrL.material.uniforms.tex.value = vr.rtL.texture; vrR.material.uniforms.tex.value = vr.rtR.texture;
+}
+// HUD (mensagens dentro do óculos)
+const hudC = document.createElement('canvas'); hudC.width = 512; hudC.height = 96; const hudX = hudC.getContext('2d');
+const hudT = new THREE.CanvasTexture(hudC); hudT.colorSpace = THREE.SRGBColorSpace;
+const hud = new THREE.Mesh(new THREE.PlaneGeometry(.64, .12), new THREE.MeshBasicMaterial({map: hudT, transparent: true, depthTest: false, toneMapped: false}));
+hud.position.set(0, -.22, -1.0); hud.renderOrder = 999; hud.visible = false; camera.add(hud); scene.add(camera);
+function vrMsg(t, sec = 2.5) { hudX.clearRect(0, 0, 512, 96); hudX.fillStyle = 'rgba(15,17,22,.78)'; hudX.beginPath(); hudX.roundRect(4, 8, 504, 80, 40); hudX.fill(); hudX.fillStyle = '#fff'; hudX.font = '600 30px Inter,Arial'; hudX.textAlign = 'center'; hudX.textBaseline = 'middle'; hudX.fillText(t, 256, 48); hudT.needsUpdate = true; vr.hudT = sec; hud.visible = vr.on; }
+// pontos de teleporte
+const SPOTS = [['Pátio coberto', 214, 31, 0.03, 2.6], ['Entrada pela passagem', 205, 17, 0.03, 0], ['Hall térreo', 199, 21.5, 0.04, Math.PI], ['Auditório Kids', 182.5, 21.2, 0.05, 2.2],
+  ['Auditório principal', 188.4, 12.6, H + 0.01, 0], ['Palco', 188.3, 28.6, H + 0.6, Math.PI], ['Voluntários', 186.2, 2.7, H, -1.2], ['Jardim do platô', 192, 50, HP, Math.PI]];
+let spotIdx = -1;
+function nextSpot(dir = 1) { spotIdx = (spotIdx + dir + SPOTS.length) % SPOTS.length; const [n, x, y, h, yaw] = SPOTS[spotIdx]; walk.pos.copy(W3(x, y, h)); walk.yaw = yaw; walk.pitch = 0; gyro.init = false; vrMsg(n); }
+function recenter() { gyro.init = false; vrMsg('Visão recentralizada', 1.5); }
+async function enterVR() {
+  const el = document.documentElement;
+  try { gyroOn(); } catch (e) {}
+  try { if (el.requestFullscreen) await el.requestFullscreen({navigationUI: 'hide'}); else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen(); } catch (e) {}
+  try { await screen.orientation.lock('landscape'); } catch (e) {}
+  try { vr.wake = await navigator.wakeLock.request('screen'); } catch (e) {}
+  setTog('hq', false); applyVisibility();
+  setMode('walk', true); vr.on = true; vr.auto = false; document.body.classList.add('vr'); vrTargets(); onResize();
+  vrMsg('Encaixe o celular no óculos · use o controle para andar', 4);
+}
+function exitVR() {
+  vr.on = false; vr.auto = false; hud.visible = false; document.body.classList.remove('vr');
+  try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} try { screen.orientation.unlock(); } catch (e) {} try { vr.wake && vr.wake.release(); } catch (e) {}
+  onResize();
+}
+document.getElementById('vrExit').onclick = exitVR;
+document.getElementById('vrBtn').onclick = () => { panel.classList.remove('open'); enterVR(); };
+// entradas do controle bluetooth: gamepad, teclado e "modo mouse"
+const pressedOnce = (id, i, v) => { const k = id + i, was = vr.pad[k]; vr.pad[k] = v; return v && !was; };
+function readVRInput() {
+  let f = 0, s = 0;
+  const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
+  for (const gp of pads) {
+    const ax = gp.axes, bt = gp.buttons.map(b => b && (b.pressed || b.value > .5));
+    if (!vr.padName) { vr.padName = gp.id; vrMsg('Controle conectado', 2); }
+    const dz = v => Math.abs(v) > .25 ? v : 0;
+    s += dz(ax[0] || 0); f -= dz(ax[1] || 0);
+    if (ax.length > 9 && ax[9] >= -1.05 && ax[9] <= 1.05) { const h = ax[9]; if (h < -.8) f += 1; else if (h < -.2) { f += 1; s += 1; } else if (h < .0) s += 1; else if (h < .3) f -= 1; else if (h < .6) s -= 1; else s -= 1; }
+    if (bt[12]) f += 1; if (bt[13]) f -= 1; if (bt[14]) s -= 1; if (bt[15]) s += 1;
+    if (pressedOnce(gp.index, 0, bt[0])) { vr.auto = !vr.auto; vrMsg(vr.auto ? 'Andando (botão A para parar)' : 'Parado', 1.5); }
+    if (pressedOnce(gp.index, 1, bt[1])) recenter();
+    if (pressedOnce(gp.index, 3, bt[3] || bt[5])) nextSpot(1);
+    if (pressedOnce(gp.index, 2, bt[2] || bt[4])) nextSpot(-1);
+    if (pressedOnce(gp.index, 9, bt[9] || bt[8])) exitVR();
+  }
+  if (vr.mouse[2] > 0) { f += THREE.MathUtils.clamp(-vr.mouse[1] / 8, -1, 1); s += THREE.MathUtils.clamp(vr.mouse[0] / 8, -1, 1); vr.mouse[2] -= 1; if (vr.mouse[2] <= 0) vr.mouse = [0, 0, 0]; }
+  if (vr.auto) f = Math.max(f, 1);
+  return [THREE.MathUtils.clamp(f, -1, 1), THREE.MathUtils.clamp(s, -1, 1)];
+}
+addEventListener('keydown', e => {
+  if (!vr.on) return;
+  if (['Enter', 'Space', 'MediaPlayPause', 'NumpadEnter'].includes(e.code) || e.key === 'MediaPlayPause') { vr.auto = !vr.auto; vrMsg(vr.auto ? 'Andando' : 'Parado', 1.2); e.preventDefault(); }
+  if (e.key === 'MediaTrackNext' || e.code === 'KeyN' || e.code === 'PageDown') nextSpot(1);
+  if (e.key === 'MediaTrackPrevious' || e.code === 'KeyP' || e.code === 'PageUp') nextSpot(-1);
+  if (e.code === 'KeyR' || e.code === 'Backspace') recenter();
+  if (e.code === 'Escape') exitVR();
+});
+addEventListener('pointermove', e => { if (vr.on && e.pointerType === 'mouse') { vr.mouse = [vr.mouse[0] + e.movementX, vr.mouse[1] + e.movementY, 8]; } });
+addEventListener('pointerdown', e => { if (vr.on && e.pointerType === 'mouse') { vr.auto = !vr.auto; vrMsg(vr.auto ? 'Andando' : 'Parado', 1.2); } });
+addEventListener('touchend', e => { if (vr.on && e.target === renderer.domElement && e.changedTouches.length === 1) { vr.auto = !vr.auto; vrMsg(vr.auto ? 'Andando (toque para parar)' : 'Parado', 1.2); } });
+addEventListener('gamepadconnected', e => { vr.padName = null; if (vr.on) vrMsg('Controle conectado', 2); });
+function vrRender(dt) {
+  camera.aspect = innerWidth / innerHeight; camera.fov = 92; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  stereo.eyeSep = vr.ipd; stereo.update(camera);
+  if (vr.hudT > 0) { vr.hudT -= dt; if (vr.hudT <= 0) hud.visible = false; }
+  renderer.setRenderTarget(vr.rtL); renderer.render(scene, stereo.cameraL);
+  renderer.setRenderTarget(vr.rtR); renderer.render(scene, stereo.cameraR);
+  renderer.setRenderTarget(null); renderer.render(vrScene, vrCam);
+}
+
 // ---------- loop ----------
 let composer = null, gtao = null;
 function makeComposer() {
@@ -1155,7 +1256,8 @@ const clock = new THREE.Clock();
 setTOD('dia'); setScenario('dia');
 const fitFov = () => { camera.fov = innerWidth / innerHeight < 1 ? 66 : 50; };
 fitFov(); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-addEventListener('resize', () => { fitFov(); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); css.setSize(innerWidth, innerHeight); });
+function onResize() { if (vr.on) vrTargets(); fitFov(); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); css.setSize(innerWidth, innerHeight); }
+addEventListener('resize', onResize);
 let ledAcc = 0;
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
@@ -1169,14 +1271,14 @@ renderer.setAnimationLoop(() => {
   if (scenario === 'prega') { spots[1].s.intensity = 40; spots[2].s.intensity = 40; spots[1].s.color.setHex(0xfff2d8); spots[2].s.color.setHex(0xfff2d8); spots[1].s.target.position.copy(W3(188.35, 27.6, H + 0.6)); spots[2].s.target.position.copy(W3(188.35, 27.6, H + 0.6)); }
   else { spots[1].s.color.setHex(0xff4fa0); spots[2].s.color.setHex(0x3fd2ff); }
   ledAcc += dt; if (ledAcc > (ledMode === 'louvor' ? .08 : 1.5)) { ledAcc = 0; drawLED(t); }
-  if (state.hq && composer) composer.render(); else renderer.render(scene, camera);
-  css.render(scene, camera);
+  if (vr.on) vrRender(dt); else { if (state.hq && composer) composer.render(); else renderer.render(scene, camera); css.render(scene, camera); }
 });
 document.getElementById('loading').style.opacity = 0; setTimeout(() => document.getElementById('loading').remove(), 700);
 showHint(MOBILE ? 'Arraste para girar · pinça para zoom · ☰ para opções' : 'Arraste para girar · scroll para zoom · botão direito para mover');
 window.__ready = true;
 window.__cam = (p, t, vis) => { if (vis) { for (const k in vis) setTog(k, vis[k]); applyVisibility(); } setMode('orbit', true); tween = null; camera.position.copy(W3(...p)); controls.target.copy(W3(...t)); controls.update(); };
 window.__go = i => { goView(VIEWS[i]); tween.st -= 5000; };
+window.__vr = () => { setMode('walk'); vr.on = true; document.body.classList.add('vr'); vrTargets(); onResize(); vrMsg('Encaixe o celular no óculos', 4); };
 window.__walk = (x, y, h, yawDeg) => { setMode('walk'); walk.pos.copy(W3(x, y, h)); walk.yaw = yawDeg * Math.PI / 180; walk.pitch = -0.05; };
 </script>
 </body>
