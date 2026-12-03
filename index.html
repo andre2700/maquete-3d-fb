@@ -386,7 +386,7 @@ add('L0', 'tile', flat(rect(218.5, 18.87, 224.52, 21.34), 0.05));
 add('L0', 'woodDark', boxP(218.3, 18.7, 224.8, 21.6, 3.0, 3.25));
 // planter with palms
 add('L0', 'stone', prism([[[199.25, 22.75], [201.5, 22.75], [201.5, 29.8], [199.25, 29.8]], [[199.4, 22.9], [201.35, 22.9], [201.35, 29.65], [199.4, 29.65]]], 0, 0.55));
-add('L0', 'soil', flat(rect(199.4, 22.9, 201.35, 29.65), 0.45));
+add('L0', 'soil', flat(rect(199.4, 22.9, 201.35, 29.65), 0.5));
 // hall storefront glass (east, x 201.4)
 const glassSegs = [];
 glassSegs.push([0, 201.4, 15.84, 201.4, 19.42, 0.05, 3.0, H]);
@@ -403,6 +403,10 @@ add('L1', 'slab', boxP(196.76, 10.05, 197.57, 11.2, H - 0.25, H));
 for (let x = 182; x < 196; x += 3.2) for (const y of [13.5, 18.5, 20.6, 24, 28]) add('L1', 'panel', boxP(x, y, x + 1.2, y + .6, H - 0.27, H - 0.255));
 for (const y of [17, 19.5, 21.5]) add('L1', 'panel', boxP(198.4, y, 200, y + .6, H - 0.27, H - 0.255));
 flag('L0', 'panel', {cast: false});
+// elevator doors (both floors)
+add('L0', 'elev', boxP(197.95, 15.84, 199.95, 15.9, 0.04, 2.2)); add('L1', 'elev', boxP(197.95, 15.84, 199.95, 15.9, H, H + 2.2));
+flag('L0', 'stone', {collide: true});
+MAT.elev = M({color: 0xbfc3c8, metalness: .8, roughness: .3}); flag('L0', 'elev', {collide: true}); flag('L1', 'elev', {collide: true});
 // U-stair (térreo -> superior)
 { for (let i = 0; i < 10; i++) add('L0', 'stair', boxP(200.0, 15.83 - 0.3 * (i + 1), 201.21, 15.83 - 0.3 * i, 0, 0.2 * (i + 1)));
   add('L0', 'stair', boxP(196.78, 11.25, 201.21, 12.98, 1.8, 2.0));
@@ -1062,9 +1066,9 @@ function setMode(m, silent) {
   if (m !== 'walk') gyroOff();
   if (m === 'walk') {
     tween = null;
-    let p = controls.target.clone(); if (p.y > 30 || Math.abs(p.x) > 60) p = W3(205, 26, 0);
-    const fy = floorAt(p.x, p.z, p.y + 1); walk.pos.set(p.x, fy, p.z);
-    const dir = new THREE.Vector3().subVectors(controls.target, camera.position); walk.yaw = Math.atan2(-dir.x, -dir.z); walk.pitch = 0;
+    const VSP = [1, 8, 10, 4, 0, 3, 11, 13]; const vp = VIEWS[viewIdx][1], vpos = vp[0] > 100 ? W3(...vp) : new THREE.Vector3(...vp);
+    if ((!silent || !walk.placed) && camera.position.distanceTo(vpos) < 1.5) { placeAt(VSP[viewIdx]); walk.placed = true; }
+    else if (!silent || !walk.placed) { const high = camera.position.y > 12; const p = high ? controls.target.clone() : camera.position.clone(); placeAt(nearestSafe(p, high ? [0, 1, 2, 14] : null)); const dir = new THREE.Vector3().subVectors(controls.target, camera.position); if (dir.lengthSq() > 1e-6) walk.yaw = Math.atan2(-dir.x, -dir.z); walk.placed = true; }
     showHint(MOBILE ? 'Joystick para andar · arraste a tela para olhar' : 'W A S D / setas para andar · arraste para olhar · Shift corre');
   } else if (m === 'measure') { showHint('Toque em dois pontos para medir a distância'); }
   else if (!silent) { controls.target.copy(walk.pos.clone().add(new THREE.Vector3(-Math.sin(walk.yaw) * 2, 1.5, -Math.cos(walk.yaw) * 2))); showHint('Arraste para girar · pinça/scroll para zoom'); }
@@ -1101,6 +1105,43 @@ function deviceQuat(out) {
   _eu.set((e.beta || 0) * d, (e.alpha || 0) * d, -(e.gamma || 0) * d, 'YXZ'); out.setFromEuler(_eu); out.multiply(_q1); out.multiply(_q0.setFromAxisAngle(_zee, -orient)); return out;
 }
 const yawFromQuat = q => { const f = new THREE.Vector3(0, 0, -1).applyQuaternion(q); return Math.atan2(-f.x, -f.z); };
+// ---------- navegação segura (pontos válidos, sem queda, destravar) ----------
+const SAFE = [
+  ['Pátio coberto', 215, 29, 0.03, Math.PI / 2], ['Portão / passagem', 205, 13, 0.03, 0], ['Calçada', 196, 6.4, 0.15, -Math.PI / 2],
+  ['Hall térreo', 199.3, 20.3, 0.04, Math.PI / 2], ['Auditório Kids', 183.6, 18.4, 0.05, -Math.PI / 2], ['Sala 1', 182.55, 23.6, 0.04, 0], ['Sala 4', 188.45, 28.0, 0.04, 0], ['Cozinha', 188.9, 13.3, 0.04, 0],
+  ['Auditório principal (fundo)', 187.7, 13.0, H, 0], ['Auditório principal (frente)', 184.3, 26.2, H, -Math.PI / 2], ['Palco', 188.3, 28.4, H + 0.6, Math.PI], ['Hall superior', 199.2, 17.3, H, Math.PI / 2],
+  ['Passarela', 191.72, 7.5, H, Math.PI], ['Voluntários', 190.0, 1.6, H, Math.PI / 2], ['Jardim do platô', 192, 50, HP, Math.PI], ['Quiosque do jardim', 187.15, 64.5, HP, 0],
+];
+const _rd = [0, 1, 2, 3, 4, 5, 6, 7].map(i => new THREE.Vector3(Math.cos(i * Math.PI / 4), 0, Math.sin(i * Math.PI / 4)));
+function freeAt(x, y, h) {
+  const p = W3(x, y, h); const fy = floorAt(p.x, p.z, h + 0.6); if (Math.abs(fy - h) > 0.35) return null;
+  for (const s of seats) if (Math.abs(s.h - h) < 1 && Math.hypot(s.x - x, s.y - y) < 0.42) return null;
+  const col = colliders.filter(m => m.visible && m.parent.visible);
+  for (const hh of [0.5, 1.3]) for (const d of _rd) { ray.set(new THREE.Vector3(p.x, fy + hh, p.z), d); ray.far = 0.4; if (ray.intersectObjects(col, false).length) return null; }
+  return fy;
+}
+function findFree(x, y, h) {
+  for (let r = 0; r <= 2.4; r += 0.3) { const n = r === 0 ? 1 : Math.ceil(2 * Math.PI * r / 0.3);
+    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r; const fy = freeAt(px, py, h); if (fy !== null) return [px, py, fy]; } }
+  return null;
+}
+function safePoint(i) { const s = SAFE[i]; if (!s.free) s.free = findFree(s[1], s[2], s[3]) || [s[1], s[2], s[3]]; return s.free; }
+function placeAt(i) { const [x, y, h] = safePoint(i); walk.pos.copy(W3(x, y, h)); walk.yaw = SAFE[i][4]; walk.pitch = 0; gyro.init = false; walk.stuckT = 0; return SAFE[i][0]; }
+function nearestSafe(v, only) { // v: THREE world position
+  let best = only ? only[0] : 0, bd = 1e9; const up = state.up;
+  SAFE.forEach((s, i) => { if (only && !only.includes(i)) return; if (!up && s[3] > H - 0.5) return; const w = W3(s[1], s[2], s[3]); const d = Math.hypot(w.x - v.x, w.z - v.z) + Math.abs(w.y - v.y) * 3; if (d < bd) { bd = d; best = i; } });
+  return best;
+}
+function legit(x, y, h) {
+  const inR = r => x > r[0] && x < r[2] && y > r[1] && y < r[3];
+  if (inR([197.85, 13.45, 200.05, 15.88])) return false;
+  if (h > H - 0.5 && h < H + 1.5) return inR([179.95, 9.95, 201.55, 29.85]) || inR([183.9, -1.1, 192.5, 10.0]);
+  if (h < 0.8) return !inR([178.9, 10.0, 179.97, 29.85]) && !inR([199.28, 22.78, 201.47, 29.72]);
+  return true;
+}
+function unstuck(msg = 'Voltando para uma área livre') { const i = nearestSafe(walk.pos); const n = placeAt(i); if (vr.on) vrMsg(n); else showHint(msg + ': ' + n); }
+window.addEventListener('keydown', e => { if (mode === 'walk' && e.code === 'KeyU') unstuck('Destravado'); });
+
 function walkStep(dt) {
   const k = walk.keys; let f = 0, s = 0;
   if (k.KeyW || k.ArrowUp) f += 1; if (k.KeyS || k.ArrowDown) f -= 1; if (k.KeyA || k.ArrowLeft) s -= 1; if (k.KeyD || k.ArrowRight) s += 1;
@@ -1111,13 +1152,15 @@ function walkStep(dt) {
   const mv = fw.multiplyScalar(f).add(rt.multiplyScalar(s)); const L = mv.length();
   if (L > 0.01) {
     mv.multiplyScalar(sp / Math.max(1, L));
-    const col = colliders.filter(m => m.visible && m.parent.visible);
+    const col = colliders.filter(m => m.visible && m.parent.visible); let moved = 0;
     for (const axis of [new THREE.Vector3(mv.x, 0, 0), new THREE.Vector3(0, 0, mv.z)]) {
       const l = axis.length(); if (l < 1e-5) continue;
       let blocked = false;
       for (const hh of [0.45, 1.2]) { ray.set(new THREE.Vector3(walk.pos.x, walk.pos.y + hh, walk.pos.z), axis.clone().normalize()); ray.far = l + 0.3; if (ray.intersectObjects(col, false).length) { blocked = true; break; } }
-      if (!blocked) { const nx = walk.pos.x + axis.x, nz = walk.pos.z + axis.z; const fy = floorAt(nx, nz, walk.pos.y + 0.45); if (fy - walk.pos.y < 0.45) { walk.pos.x = nx; walk.pos.z = nz; } }
+      if (!blocked) { const nx = walk.pos.x + axis.x, nz = walk.pos.z + axis.z; const fy = floorAt(nx, nz, walk.pos.y + 0.45); const dh = fy - walk.pos.y; if (dh < 0.45 && dh > -0.65) { walk.pos.x = nx; walk.pos.z = nz; moved += l; } }
     }
+    walk.stuckT = moved < sp * 0.15 ? (walk.stuckT || 0) + dt : 0;
+    if (walk.stuckT > 1.6) { const px = walk.pos.x + OX, py = OY - walk.pos.z; if (!legit(px, py, walk.pos.y)) unstuck(); else if (walk.stuckT > 4 && !walk.warned) { walk.warned = true; if (vr.on) vrMsg('Parede à frente · X/Y troca de ambiente', 2.5); else showHint('Caminho bloqueado · tecla U ou “Ir para” leva a uma área livre'); } }
   }
   const fy = floorAt(walk.pos.x, walk.pos.z, walk.pos.y + 0.45);
   walk.pos.y += (fy - walk.pos.y) * Math.min(1, dt * 10);
@@ -1174,11 +1217,10 @@ const hud = new THREE.Mesh(new THREE.PlaneGeometry(.64, .12), new THREE.MeshBasi
 hud.position.set(0, -.22, -1.0); hud.renderOrder = 999; hud.visible = false; camera.add(hud); scene.add(camera);
 function vrMsg(t, sec = 2.5) { hudX.clearRect(0, 0, 512, 96); hudX.fillStyle = 'rgba(15,17,22,.78)'; hudX.beginPath(); hudX.roundRect(4, 8, 504, 80, 40); hudX.fill(); hudX.fillStyle = '#fff'; hudX.font = '600 30px Inter,Arial'; hudX.textAlign = 'center'; hudX.textBaseline = 'middle'; hudX.fillText(t, 256, 48); hudT.needsUpdate = true; vr.hudT = sec; hud.visible = vr.on; }
 // pontos de teleporte
-const SPOTS = [['Pátio coberto', 214, 31, 0.03, 2.6], ['Entrada pela passagem', 205, 17, 0.03, 0], ['Hall térreo', 199, 21.5, 0.04, Math.PI], ['Auditório Kids', 182.5, 21.2, 0.05, 2.2],
-  ['Auditório principal', 188.4, 12.6, H + 0.01, 0], ['Palco', 188.3, 28.6, H + 0.6, Math.PI], ['Voluntários', 186.2, 2.7, H, -1.2], ['Jardim do platô', 192, 50, HP, Math.PI]];
+const SPOTS = [0, 1, 3, 4, 5, 8, 9, 10, 11, 12, 13, 14];
 let spotIdx = -1;
-function nextSpot(dir = 1) { spotIdx = (spotIdx + dir + SPOTS.length) % SPOTS.length; const [n, x, y, h, yaw] = SPOTS[spotIdx]; walk.pos.copy(W3(x, y, h)); walk.yaw = yaw; walk.pitch = 0; gyro.init = false; vrMsg(n); }
-function recenter() { gyro.init = false; vrMsg('Visão recentralizada', 1.5); }
+function nextSpot(dir = 1) { spotIdx = (spotIdx + dir + SPOTS.length) % SPOTS.length; if (!state.up && SAFE[SPOTS[spotIdx]][3] > H - 0.5) { setTog('up', true); applyVisibility(); } vrMsg(placeAt(SPOTS[spotIdx])); }
+function recenter() { gyro.init = false; if (walk.stuckT > 0.8) unstuck(); else vrMsg('Visão recentralizada', 1.5); }
 async function enterVR() {
   const el = document.documentElement;
   try { gyroOn(); } catch (e) {}
@@ -1186,7 +1228,8 @@ async function enterVR() {
   try { await screen.orientation.lock('landscape'); } catch (e) {}
   try { vr.wake = await navigator.wakeLock.request('screen'); } catch (e) {}
   setTog('hq', false); applyVisibility();
-  setMode('walk', true); vr.on = true; vr.auto = false; document.body.classList.add('vr'); vrTargets(); onResize();
+  if (mode !== 'walk') setMode('walk'); else if (!legit(walk.pos.x + OX, OY - walk.pos.z, walk.pos.y)) unstuck();
+  vr.on = true; vr.auto = false; document.body.classList.add('vr'); vrTargets(); onResize();
   vrMsg('Encaixe o celular no óculos · use o controle para andar', 4);
 }
 function exitVR() {
@@ -1277,8 +1320,11 @@ document.getElementById('loading').style.opacity = 0; setTimeout(() => document.
 showHint(MOBILE ? 'Arraste para girar · pinça para zoom · ☰ para opções' : 'Arraste para girar · scroll para zoom · botão direito para mover');
 window.__ready = true;
 window.__cam = (p, t, vis) => { if (vis) { for (const k in vis) setTog(k, vis[k]); applyVisibility(); } setMode('orbit', true); tween = null; camera.position.copy(W3(...p)); controls.target.copy(W3(...t)); controls.update(); };
-window.__go = i => { goView(VIEWS[i]); tween.st -= 5000; };
+window.__go = i => { setViewIdx(i); tween.st -= 5000; };
 window.__vr = () => { setMode('walk'); vr.on = true; document.body.classList.add('vr'); vrTargets(); onResize(); vrMsg('Encaixe o celular no óculos', 4); };
+window.__nav = () => SAFE.map((s, i) => { const f = findFree(s[1], s[2], s[3]); return s[0] + ': ' + (f ? f.map(v => v.toFixed(2)).join(',') + (Math.hypot(f[0] - s[1], f[1] - s[2]) > 0.01 ? ' (ajustado)' : '') : 'SEM PONTO LIVRE'); });
+window.__wp = () => { const x = walk.pos.x + OX, y = OY - walk.pos.z; return [x.toFixed(2), y.toFixed(2), walk.pos.y.toFixed(2), legit(x, y, walk.pos.y)].join(' '); };
+window.__step = (i, yaw, n) => { if (i !== null) placeAt(i); walk.yaw = yaw; walk.keys.KeyW = true; for (let k = 0; k < n; k++) walkStep(0.05); walk.keys.KeyW = false; return __wp(); };
 window.__walk = (x, y, h, yawDeg) => { setMode('walk'); walk.pos.copy(W3(x, y, h)); walk.yaw = yawDeg * Math.PI / 180; walk.pitch = -0.05; };
 </script>
 </body>
