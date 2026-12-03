@@ -332,7 +332,7 @@ const shiftS = s => (PZ.D - 3.2) * bump(s);
   for (let s = PZ.s0 + 1; s < PZ.s3 - 1; s += 1.6) { if (s > 9.6 && s < 13.4) continue; const p = sd(s, 3.2 + shiftS(s) - .35); add('site', 'steel', limb([p[0] - OX, H, OY - p[1]], [p[0] - OX, H + .9, OY - p[1]], .06, .05)); }
   const tot = sd(19.0, 6.4); add('site', 'accent', boxP(tot[0] - .35, tot[1] - .15, tot[0] + .35, tot[1] + .15, H, H + 2.8));
   window.__totem = tot;
-  for (let k = 0; k < 4; k++) { const p = sd(24.6 + k * .6, 7.2); add('site', 'steel', new THREE.TorusGeometry(.38, .025, 6, 16, Math.PI).rotateY(yawOf(Math.atan2(SV[1], SV[0]))).translate(p[0] - OX, H, OY - p[1])); }
+  for (let k = 0; k < 4; k++) { const p = sd(21.0 + k * .6, 8.1); add('site', 'steel', new THREE.TorusGeometry(.38, .025, 6, 16, Math.PI).rotateY(yawOf(Math.atan2(SV[1], SV[0]))).translate(p[0] - OX, H, OY - p[1])); }
   window.__benchG = benchG;
   // vagas e carros: as fileiras se afastam suavemente para contornar a praça
   const parkPoly = S.park[0][0];
@@ -468,8 +468,8 @@ flag('vol', 'plaster', {collide: true}); flag('vol', 'wood', {walk: true}); flag
 flag('L1', 'plaster', {collide: true}); flag('L1', 'plasterUp', {collide: true});
 add('L1', 'carpet', flat([[[180.1, 16.95], [187.15, 16.95], [187.15, 11.3], [196.6, 11.3], [196.6, 29.65], [180.1, 29.65]]], H + 0.012));
 flag('L1', 'carpet', {walk: true});
-add('L1', 'ceilBlock', boxP(179.95, 11.2, 187.12, 16.92, H + 3.0, H + 3.15));
-add('L1', 'ceilBlock', boxP(196.76, 22.72, 199.2, 29.79, H + 3.0, H + 3.15));
+add('ceilUp', 'ceilBlock', boxP(179.95, 11.2, 187.12, 16.92, H + 3.0, H + 3.15));
+add('ceilUp', 'ceilBlock', boxP(196.76, 22.72, 199.2, 29.79, H + 3.0, H + 3.15));
 MAT.ceilBlock = M({color: 0xe9e6e0});
 // main stage (palco) with curved front
 { const pts = []; for (let i = 0; i <= 24; i++) { const t = Math.PI * i / 24; pts.push([188.35 + Math.cos(Math.PI - t) * 4.6, 27.2 - Math.sin(t) * 0.75]); }
@@ -482,9 +482,9 @@ MAT.ceilBlock = M({color: 0xe9e6e0});
 }
 // roof
 add('roof', 'roof', prism([F1], ROOF1 - 0.3, ROOF1)); flag('roof', 'roof', {cast: false});
-add('L1', 'ceilDark', flatDown([F1, VOID], ROOF1 - 0.305)); flag('L1', 'ceilDark', {cast: false});
-for (let x = 182.2; x < 196; x += 3.0) for (let y = 13; y < 29; y += 3.2) add('L1', 'panel', boxP(x, y, x + 0.5, y + 0.5, ROOF1 - 0.33, ROOF1 - 0.31));
-flag('L1', 'panel', {cast: false});
+add('ceilUp', 'ceilDark', flatDown([F1, VOID], ROOF1 - 0.305)); flag('ceilUp', 'ceilDark', {cast: false});
+for (let x = 182.2; x < 196; x += 3.0) for (let y = 13; y < 29; y += 3.2) add('ceilUp', 'panel', boxP(x, y, x + 0.5, y + 0.5, ROOF1 - 0.33, ROOF1 - 0.31));
+flag('L1', 'panel', {cast: false}); flag('ceilUp', 'panel', {cast: false});
 // cobertura: condensadoras e placas solares (ilustrativo)
 { for (let i = 0; i < 6; i++) { const x = 181.2 + (i % 3) * 1.6, y = 26.2 + Math.floor(i / 3) * 1.6; add('roof', 'hvac', boxP(x, y, x + 1.2, y + .8, ROOF1, ROOF1 + 1.0)); add('roof', 'black', new THREE.CylinderGeometry(.3, .3, .03, 16).translate(x + .6 - OX, ROOF1 + 1.02, OY - y - .4)); }
   MAT.hvac = M({color: 0xd9dadc, roughness: .5, metalness: .3});
@@ -796,9 +796,11 @@ for (let y = 46; y < 72; y += 1.7) shrub(177.6, y, HP, .5);
 for (const [x, y] of window.__plazaTrees) tree(x, y, H + 0.42, .75);
 for (const [x, y] of window.__plazaShrubs) shrub(x, y, H + 0.42, .45);
 for (const [x, y, r] of window.__plazaBenches) { const m = addMesh(window.__benchG, MAT.wood, G('site')); m.position.copy(W3(x, y, H + 0.006)); m.rotation.y = yawOf(Math.atan2(SV[1], SV[0])) + r + Math.PI; }
-{ const c = document.createElement('canvas'); c.width = 128; c.height = 512; const x = c.getContext('2d'); x.fillStyle = '#16171b'; x.fillRect(0, 0, 128, 512); x.save(); x.translate(64, 256); x.rotate(-Math.PI / 2); x.fillStyle = '#fff'; x.font = '800 52px Inter,Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('FAMÍLIA', -60, -14); x.fillStyle = '#f5c242'; x.fillText('BRAVE', 120, -14); x.restore();
+{ const c = document.createElement('canvas'); c.width = 256; c.height = 1024; const x = c.getContext('2d'); x.fillStyle = '#16171b'; x.fillRect(0, 0, 256, 1024); x.save(); x.translate(128, 512); x.rotate(-Math.PI / 2); x.textAlign = 'center'; x.textBaseline = 'middle';
+  const fitT = (t, y, col) => { let sz = 120; x.font = `800 ${sz}px Inter,Arial`; const m = x.measureText(t).width; if (m > 860) { sz = Math.floor(sz * 860 / m); x.font = `800 ${sz}px Inter,Arial`; } x.fillStyle = col; x.fillText(t, 0, y); };
+  fitT('FAMÍLIA', -52, '#ffffff'); fitT('BRAVE', 62, '#f5c242'); x.restore();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const mt = new THREE.MeshStandardMaterial({map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .2});
-  for (const sg of [1, -1]) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(.66, 2.6), mt); const [tx, ty] = window.__totem; pl.position.copy(W3(tx + SV[0] * .16 * sg, ty + SV[1] * .16 * sg, H + 1.4)); pl.rotation.y = yawOf(Math.atan2(SV[1] * sg, SV[0] * sg)); G('site').add(pl); }
+  for (const sg of [1, -1]) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(.64, 2.6), mt); const [tx, ty] = window.__totem; pl.position.copy(W3(tx, ty - .158 * sg, H + 1.4)); pl.rotation.y = sg > 0 ? 0 : Math.PI; G('site').add(pl); }
   window.__totemMat = mt; }
 // street & garden lamps (light pools at night)
 const lampMat = new THREE.MeshStandardMaterial({color: 0xfff2d6, emissive: 0xffe2b0, emissiveIntensity: 0});
@@ -1070,7 +1072,7 @@ for (const [t, sub, x, y, lv] of LABELS) {
 const state = {mob: true, ppl: true, roof: true, up: true, lbl: false, hq: !MOBILE};
 function applyVisibility() {
   G('furnL0').visible = state.mob; G('furnL1').visible = state.mob && state.up;
-  G('L1').visible = state.up; G('furnVol').visible = state.mob; G('roof').visible = state.roof; peopleG.visible = state.ppl;
+  G('L1').visible = state.up; G('furnVol').visible = state.mob; G('roof').visible = state.roof; G('ceilUp').visible = state.up && (state.roof || mode === 'walk'); peopleG.visible = state.ppl;
   const inUp = (x, y, h) => h > H - 0.5 && h < H + 3 && x > 179.8 && x < 201.7 && y > 9.85 && y < 30;
   for (const a of actors) { const g = a.p.g.position; a.p.g.visible = state.up || !inUp(g.x + OX, OY - g.z, g.y); }
   for (const k in crowd) for (const part in crowd[k]) crowd[k][part].visible = true;
@@ -1156,6 +1158,7 @@ function setMode(m, silent) {
   } else if (m === 'measure') { showHint('Toque em dois pontos para medir a distância'); }
   else if (!silent) { controls.target.copy(walk.pos.clone().add(new THREE.Vector3(-Math.sin(walk.yaw) * 2, 1.5, -Math.cos(walk.yaw) * 2))); showHint('Arraste para girar · pinça/scroll para zoom'); }
   if (m !== 'measure') clearMeasure();
+  applyVisibility();
 }
 addEventListener('keydown', e => walk.keys[e.code] = true); addEventListener('keyup', e => walk.keys[e.code] = false);
 // look drag (walk)
