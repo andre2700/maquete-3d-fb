@@ -1,7 +1,15 @@
 <!DOCTYPE html>
+<!--
+  Família Brave · Estudo 2 · Maquete 3D interativa
+  Autor: André Teixeira Mota
+  São Bernardo do Campo, SP, Brasil
+  Data: 03/12/2026
+-->
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta name="author" content="André Teixeira Mota">
+<meta name="description" content="Família Brave, Estudo 2: maquete 3D interativa. Autor: André Teixeira Mota, São Bernardo do Campo, SP, Brasil, 03/12/2026.">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Família Brave · Estudo 2 · Maquete 3D</title>
@@ -89,7 +97,7 @@ body.vr #app>div{display:none}
  <div id="toggles"></div>
  <h4>Projeto</h4>
  <div id="info"></div>
- <div id="sig">André Teixeira Mota, líder da equipe de Concept da INVENT, São Bernardo do Campo, Brasil · 02/12/2026</div>
+ <div id="sig">Autor: André Teixeira Mota · São Bernardo do Campo, SP, Brasil · 03/12/2026</div>
 </div>
 <button id="fab">☰ Opções</button>
 <div id="cyc"><button id="cycPrev" aria-label="Vista anterior">‹</button><button id="cycNext"><span id="cycName">Vista geral</span><small id="cycNum">1/8</small><b>›</b></button></div>
@@ -98,6 +106,10 @@ body.vr #app>div{display:none}
 <button id="vrExit" aria-label="Sair do VR">✕</button>
 <div id="hint">Arraste para girar · pinça/scroll para zoom · dois dedos para mover</div>
 <script type="module">
+/*
+ * Família Brave · Estudo 2 · Maquete 3D interativa
+ * Autor: André Teixeira Mota · São Bernardo do Campo, SP, Brasil · 03/12/2026
+ */
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {Sky} from 'three/addons/objects/Sky.js';
@@ -660,7 +672,7 @@ addMesh(B(3.7, .05, .8, 0, .74, 0), MAT.wood, FUR.vol).position.copy(W3(187.75, 
 for (const yy of [0.63, 2.6]) for (const xx of [186.0, 189.5]) addMesh(C(.03, .72, 0, .36, 0), MAT.steel, FUR.vol).position.copy(W3(xx, yy, H));
 addMesh(B(3.67, 1.05, .66, 0, .52, 0), MAT.woodDark, FUR.vol).position.copy(W3(188.33, 3.95, H));
 // kids under-2 fixtures
-for (const y of [22.75, 24.55, 26.35, 28.18]) addMesh(B(1.29, .9, .75, 0, .45, 0), MAT.white, FUR.L1).position.copy(W3(198.42, y + .35, H));
+
 // kitchens (ilustrativo)
 for (const [x0, y0, x1, y1] of [[186.15, 15.15, 189.0, 15.75], [189.4, 15.15, 192.2, 15.75], [189.35, 10.4, 191.9, 11.0], [186.2, 11.4, 186.8, 14.6]]) { const g = boxP(x0, y0, x1, y1, 0.04, 0.92); addMesh(g, MAT.inox, FUR.L0); }
 addMesh(boxP(187.2, 12.6, 188.4, 14.2, 0.04, 0.92), MAT.inox, FUR.L0);
@@ -906,7 +918,7 @@ for (const [x, y] of [[207.6, 22], [207.6, 30], [202.3, 26]]) lamp(x, y, 0.03, 3
   add('L1', 'ceil', flatDown(rect(196.85, 18.88, 201.25, 22.72), H + 2.8)); add('L1', 'ceil', flatDown(rect(196.79, 22.72, 199.2, 29.79), H + 2.8)); add('L1', 'ceil', flatDown(rect(179.95, 11.2, 187.12, 16.92), H + 2.9));
   flag('L1', 'ceil', {cast: false});
   const NB = FUR.L1;
-  rug(NB, 197.0, 19.15, 199.5, 22.5, H + 0.014, 0xf3e3d3);
+  rug(NB, 197.0, 19.15, 199.6, 22.1, H + 0.014, 0xf3e3d3); addMesh(flat(rect(196.85, 22.38, 197.7, 29.7), H + 0.013), PC(0xe9dccb, 1), NB, false);
   const nurse = (x, y, th, c) => { const g = new THREE.Group(); g.position.copy(W3(x, y, H)); g.rotation.y = yawOf(th); NB.add(g);
     addMesh(cushion(.8, .7, .16, .08).translate(0, .3, .02), PC(c, .95), g); addMesh(cushion(.8, .7, .14, .08).rotateX(Math.PI / 2).rotateX(-.18).translate(0, .62, -.3), PC(c, .95), g);
     for (const sx of [-1, 1]) addMesh(cushion(.16, .7, .32, .06).translate(sx * .38, .3, .0), PC(c, .95), g);
@@ -924,7 +936,27 @@ for (const [x, y] of [[207.6, 22], [207.6, 30], [202.3, 26]]) lamp(x, y, 0.03, 3
     addMesh(new THREE.SphereGeometry(.12, 12, 8).scale(1.2, .5, .9).translate(0, .55, -.4), PC(0xcfe8e4, 1), g); };
   crib(200.75, 20.55); crib(200.75, 21.95);
   // cômoda/trocador, poltrona extra, plantas, quadros e painéis em tom pastel, luminárias pendentes
-  addMesh(boxP(199.45, 22.25, 200.25, 22.68, H + .02, H + .9), PC(0xf5efe6, .55), NB); addMesh(boxP(199.4, 22.2, 200.3, 22.7, H + .9, H + .96), PC(0xcfe8e4, 1), NB);
+  // bancada de madeira do desenho (lado leste, junto à faixa das cabines) com cuba e apoio
+  addMesh(boxP(199.15, 22.37, 201.2, 22.72, H + .02, H + .86), PC(0x9a6b45, .55), NB); addMesh(boxP(199.12, 22.34, 201.22, 22.74, H + .86, H + .9), PC(0xf2f0ec, .3), NB);
+  addMesh(new THREE.CylinderGeometry(.16, .13, .1, 18).translate(199.7 - OX, H + .95, OY - 22.55), MAT.white, NB); addMesh(limb([199.7 - OX, H + .9, OY - 22.7], [199.7 - OX, H + 1.12, OY - 22.7], .013, .013), MAT.inox, NB);
+  addMesh(B(.3, .38, .3, 0, .19, 0), PC(0xcfe8e4, .8), NB).position.copy(W3(200.6, 22.55, H + .9));
+  // cabines de amamentação (4), conforme o desenho: poltrona girada, mesinha e trocador
+  for (let i = 0; i < 4; i++) { const dy = i * 1.8;
+    addMesh(boxP(197.78, 22.38 + dy, 199.05, 23.11 + dy, H + .02, H + .86), PC(0xf5efe6, .55), NB); addMesh(boxP(197.76, 22.36 + dy, 199.07, 23.13 + dy, H + .86, H + .9), MAT.white, NB);
+    addMesh(cushion(.75, .5, .08, .06).translate(198.3 - OX, H + .9, OY - 22.75 - dy), PC([0xcfe8e4, 0xfde2b8, 0xf8d0cf, 0xdcead2][i], 1), NB);
+    addMesh(B(.24, .14, .18, 0, .07, 0), PC(0xe9d8c4, .8), NB).position.copy(W3(198.85, 22.75 + dy, H + .9));
+    const g = new THREE.Group(); g.position.copy(W3(198.655, 23.635 + dy, H)); g.rotation.y = yawOf(119.7 * Math.PI / 180); NB.add(g); const cc = [0xa8c6b8, 0xe8b9a6, 0xb9b3d6, 0xe9cf9a][i];
+    addMesh(cushion(.6, .55, .14, .07).translate(0, .3, .02), PC(cc, .95), g); addMesh(cushion(.6, .55, .12, .07).rotateX(Math.PI / 2).rotateX(-.18).translate(0, .6, -.24), PC(cc, .95), g);
+    for (const sx of [-1, 1]) addMesh(cushion(.12, .55, .28, .05).translate(sx * .3, .3, 0), PC(cc, .95), g);
+    addMesh(B(.6, .05, .52, 0, .27, 0), PC(0xc49a6c, .6), g); for (const [lx, lz] of [[-.25, -.22], [.25, -.22], [-.25, .22], [.25, .22]]) addMesh(limb([lx, 0, lz], [lx, .27, lz], .018, .022), PC(0x8a6e52, .5), g);
+    addMesh(new THREE.CylinderGeometry(.18, .18, .03, 18).translate(198.1 - OX, H + .52, OY - 23.82 - dy), PC(0xc49a6c, .5), NB); addMesh(limb([198.1 - OX, H, OY - 23.82 - dy], [198.1 - OX, H + .52, OY - 23.82 - dy], .025, .025), MAT.steel, NB);
+    addMesh(new THREE.CylinderGeometry(.05, .04, .12, 10).translate(198.05 - OX, H + .6, OY - 23.8 - dy), PC(0xffffff, .3), NB);
+    // cortina de privacidade (meio aberta) e pendente
+    addMesh(seg(197.72, 22.42 + dy, 197.72, 24.12 + dy, .02, H + 2.3, H + 2.33), MAT.steel, NB, false);
+    addMesh(seg(197.72, 22.45 + dy, 197.72, 23.1 + dy, .05, H + .05, H + 2.3), PC([0xdcead2, 0xfde2b8, 0xcfe8e4, 0xf8d0cf][i], 1), NB);
+    addMesh(limb([198.5 - OX, H + 2.8, OY - 23.4 - dy], [198.5 - OX, H + 2.3, OY - 23.4 - dy], .006, .006), MAT.black, NB, false); addMesh(new THREE.SphereGeometry(.13, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI).translate(198.5 - OX, H + 2.3, OY - 23.4 - dy), PC(0xf6efe3, .9), NB, false);
+    addMesh(seg(199.1, 23.3 + dy, 199.1, 23.9 + dy, .02, H + 1.4, H + 1.9), PC([0xe8b9a6, 0xa8c6b8, 0xf2c14e, 0xb9b3d6][i], .9), NB, false);
+  }
   potPlant(NB, 197.15, 19.15, H, .9); potPlant(NB, 201.0, 19.4, H, .7);
   panelW(NB, 196.9, 18.92, 200.15, 18.92, H, H + 1.2, 0xdcead2); panelW(NB, 201.2, 19.0, 201.2, 22.65, H, H + 2.8, 0xfde2b8);
   for (const [x, c] of [[197.6, 0xe8b9a6], [198.6, 0xa8c6b8], [199.6, 0xf2c14e]]) addMesh(seg(x - .3, 18.94, x + .3, 18.94, .02, H + 1.5, H + 2.0), PC(c, .9), NB, false);
