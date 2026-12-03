@@ -1325,7 +1325,7 @@ for (const [t, sub, x, y, lv] of LABELS) {
 }
 
 // ---------- UI state ----------
-const state = {mob: true, ppl: true, roof: true, up: true, lbl: false, hq: !MOBILE};
+const state = {mob: true, ppl: true, roof: true, up: true, lbl: false, hq: false};
 function applyVisibility() {
   G('furnL0').visible = state.mob; G('furnL1').visible = state.mob && state.up;
   G('L1').visible = state.up; G('furnVol').visible = state.mob; G('roof').visible = state.roof; G('ceilUp').visible = state.up && (state.roof || mode === 'walk'); peopleG.visible = state.ppl;
