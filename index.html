@@ -242,7 +242,7 @@ function prism(rings, z0, z1) {
   g.rotateX(-Math.PI / 2); g.translate(0, z0, 0); return g;
 }
 function flat(rings, z) { const g = new THREE.ShapeGeometry(shapeOf(rings), 1); g.rotateX(-Math.PI / 2); g.translate(0, z, 0); return g; }
-function flatDown(rings, z) { const g = flat(rings, 0); g.scale(1, -1, 1); g.translate(0, z, 0); return g; }
+function flatDown(rings, z) { const g = flat(rings, z); const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } const n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, -1, 0); return g; }
 function seg(x0, y0, x1, y1, t, z0, z1) {
   const len = Math.hypot(x1 - x0, y1 - y0); const g = new THREE.BoxGeometry(len, z1 - z0, t);
   g.rotateY(Math.atan2(y1 - y0, x1 - x0)); const c = W3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); g.translate(c.x, c.y, c.z); return g;
