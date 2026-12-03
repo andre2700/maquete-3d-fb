@@ -215,8 +215,8 @@ const MAT = {
   asph: M({map: T.asph, roughness: .95}),
   stone: M({map: T.stone, roughness: .95}),
   slab: M({color: 0xdedbd5, roughness: .9}),
-  ceil: M({color: 0xf4f3f0, roughness: 1, side: THREE.BackSide}),
-  ceilDark: M({color: 0x23252b, roughness: 1, side: THREE.BackSide}),
+  ceil: M({color: 0xf4f3f0, roughness: 1}),
+  ceilDark: M({color: 0x23252b, roughness: 1}),
   roof: M({color: 0xbfbcb6, roughness: .95}),
   steel: M({color: 0x2a2c30, metalness: .7, roughness: .35}),
   glass: new THREE.MeshPhysicalMaterial({color: 0xbfd6e2, metalness: 0, roughness: .05, transmission: 0, transparent: true, opacity: .28, envMapIntensity: 1.4, side: THREE.DoubleSide, depthWrite: false}),
@@ -242,6 +242,7 @@ function prism(rings, z0, z1) {
   g.rotateX(-Math.PI / 2); g.translate(0, z0, 0); return g;
 }
 function flat(rings, z) { const g = new THREE.ShapeGeometry(shapeOf(rings), 1); g.rotateX(-Math.PI / 2); g.translate(0, z, 0); return g; }
+function flatDown(rings, z) { const g = flat(rings, 0); g.scale(1, -1, 1); g.translate(0, z, 0); return g; }
 function seg(x0, y0, x1, y1, t, z0, z1) {
   const len = Math.hypot(x1 - x0, y1 - y0); const g = new THREE.BoxGeometry(len, z1 - z0, t);
   g.rotateY(Math.atan2(y1 - y0, x1 - x0)); const c = W3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); g.translate(c.x, c.y, c.z); return g;
@@ -387,7 +388,8 @@ for (const [x, y] of [[201.88, 9.2], [208.54, 10.67]]) add('site', 'accent', box
 // escadaria do portão: da calçada (+4,00) até a passagem (0,00)
 { const n = 22, y0 = 10.7, y1 = 16.4, t = (y1 - y0) / n;
   add('site', 'conc', prism([[[201.52, 9.06], [201.88, 9.14], [208.54, 10.6], [208.51, y0], [201.52, y0]]], 0, H));
-  for (let i = 0; i < n - 1; i++) add('site', 'conc', boxP(201.52, y0 + i * t, 208.51, y0 + (i + 1) * t, 0, H - (i + 1) * H / n));
+  for (let i = 0; i < n - 1; i++) { const top = H - (i + 1) * H / n; add('site', 'conc', boxP(201.52, y0 + i * t, 208.51, y0 + (i + 1) * t, 0, top)); add('site', 'nosing', boxP(201.52, y0 + i * t, 208.51, y0 + i * t + 0.05, top, top + 0.006)); }
+  add('site', 'nosing', boxP(201.52, y0 - 0.05, 208.51, y0, H, H + 0.006)); MAT.nosing = M({color: 0x55575c, roughness: .6});
   handrail([[201.75, y0, H], [201.75, y1, 0]], 'site'); handrail([[208.3, y0, H], [208.3, y1, 0]], 'site');
 }
 // north garden steps (flight A, landing, flight B, ramp)
@@ -439,7 +441,7 @@ add('L0', 'plaster', seg(201.4, 20.6, 201.4, 21.9, 0.18, 2.5, H));
 const VOID = [[196.75, 11.25], [201.25, 11.25], [201.25, 15.95], [196.75, 15.95]];
 add('L1', 'slab', prism([F1, VOID], H - 0.25, H));
 add('L1', 'tile', flat([F1, VOID], H + 0.004)); flag('L1', 'tile', {walk: true}); flag('L1', 'slab', {cast: false, walk: true});
-add('L0', 'ceil', flat([F1, VOID], H - 0.255)); flag('L0', 'ceil', {cast: false});
+add('L0', 'ceil', flatDown([F1, VOID], H - 0.255)); flag('L0', 'ceil', {cast: false});
 add('L1', 'slab', boxP(196.76, 10.05, 197.57, 11.2, H - 0.25, H));
 // light panels térreo
 for (let x = 182; x < 196; x += 3.2) for (const y of [13.5, 18.5, 20.6, 24, 28]) add('L1', 'panel', boxP(x, y, x + 1.2, y + .6, H - 0.27, H - 0.255));
@@ -461,7 +463,8 @@ MAT.elev = M({color: 0xbfc3c8, metalness: .8, roughness: .3}); flag('L0', 'elev'
 for (const p of L1.per) add('L1', 'plasterUp', prism(p, H, ROOF1 + 0.8));
 for (const p of L1.inn) add('L1', 'plaster', prism(p, H, H + 3.0));
 for (const p of L1.cols) add('L1', 'plaster', prism(p, H, ROOF1));
-for (const p of L1.vol) add('L1', 'plaster', prism(p, H, H + 3.2));
+for (const p of L1.vol) add('vol', 'plaster', prism(p, H, H + 3.2));
+flag('vol', 'plaster', {collide: true}); flag('vol', 'wood', {walk: true}); flag('vol', 'tile', {walk: true}); flag('vol', 'slab', {walk: true}); flag('vol', 'glass', {cast: false, collide: true});
 flag('L1', 'plaster', {collide: true}); flag('L1', 'plasterUp', {collide: true});
 add('L1', 'carpet', flat([[[180.1, 16.95], [187.15, 16.95], [187.15, 11.3], [196.6, 11.3], [196.6, 29.65], [180.1, 29.65]]], H + 0.012));
 flag('L1', 'carpet', {walk: true});
@@ -479,25 +482,31 @@ MAT.ceilBlock = M({color: 0xe9e6e0});
 }
 // roof
 add('roof', 'roof', prism([F1], ROOF1 - 0.3, ROOF1)); flag('roof', 'roof', {cast: false});
-add('L1', 'ceilDark', flat([F1, VOID], ROOF1 - 0.305)); flag('L1', 'ceilDark', {cast: false});
+add('L1', 'ceilDark', flatDown([F1, VOID], ROOF1 - 0.305)); flag('L1', 'ceilDark', {cast: false});
 for (let x = 182.2; x < 196; x += 3.0) for (let y = 13; y < 29; y += 3.2) add('L1', 'panel', boxP(x, y, x + 0.5, y + 0.5, ROOF1 - 0.33, ROOF1 - 0.31));
 flag('L1', 'panel', {cast: false});
+// cobertura: condensadoras e placas solares (ilustrativo)
+{ for (let i = 0; i < 6; i++) { const x = 181.2 + (i % 3) * 1.6, y = 26.2 + Math.floor(i / 3) * 1.6; add('roof', 'hvac', boxP(x, y, x + 1.2, y + .8, ROOF1, ROOF1 + 1.0)); add('roof', 'black', new THREE.CylinderGeometry(.3, .3, .03, 16).translate(x + .6 - OX, ROOF1 + 1.02, OY - y - .4)); }
+  MAT.hvac = M({color: 0xd9dadc, roughness: .5, metalness: .3});
+  const panelT = tex(256, 512, (x, w, h) => { x.fillStyle = '#16233f'; x.fillRect(0, 0, w, h); x.strokeStyle = '#5b6b8c'; x.lineWidth = 2; for (let i = 0; i <= 6; i++) { x.beginPath(); x.moveTo(0, i * h / 6); x.lineTo(w, i * h / 6); x.stroke(); } for (let j = 0; j <= 3; j++) { x.beginPath(); x.moveTo(j * w / 3, 0); x.lineTo(j * w / 3, h); x.stroke(); } x.strokeStyle = '#c9ccd1'; x.lineWidth = 8; x.strokeRect(0, 0, w, h); }, 1, 1);
+  MAT.solar = new THREE.MeshStandardMaterial({map: panelT, roughness: .25, metalness: .4, envMapIntensity: 1.2});
+  for (let r = 0; r < 5; r++) for (let k = 0; k < 8; k++) { const x = 186.2 + k * 1.15, y = 13.0 + r * 2.4; const g = new THREE.BoxGeometry(1.05, .04, 1.7); const uv = g.attributes.uv; g.rotateX(-0.2); g.translate(x - OX, ROOF1 + .45, OY - y); add('roof', 'solar', g); add('roof', 'steel', boxP(x - .45, y - .75, x - .4, y + .75, ROOF1, ROOF1 + .3)); add('roof', 'steel', boxP(x + .4, y - .75, x + .45, y + .75, ROOF1, ROOF1 + .3)); } }
 // facade sign panel (south)
 // bridge + volunteers (elevated at +4.0)
 add('L1', 'slab', boxP(190.97, 4.84, 192.47, 10.0, H - 0.3, H));
 add('L1', 'tile', flat(rect(190.97, 4.84, 192.47, 10.0), H + 0.004));
 add('L1', 'rail', seg(190.99, 4.84, 190.99, 9.97, 0.03, H, H + 1.1)); add('L1', 'rail', seg(192.45, 4.84, 192.45, 9.97, 0.03, H, H + 1.1));
-add('L1', 'slab', boxP(183.97, -1.04, 192.47, 4.84, HS - 0.2, H));
-add('L1', 'wood', flat(rect(184.5, -0.5, 190.45, 4.3), H + 0.005)); flag('L1', 'wood', {walk: true});
-add('L1', 'tile', flat(rect(183.97, -1.04, 192.47, 4.84), H + 0.003));
+add('vol', 'slab', boxP(183.97, -1.04, 192.47, 4.84, HS - 0.2, H));
+add('vol', 'wood', flat(rect(184.5, -0.5, 190.45, 4.3), H + 0.005)); flag('L1', 'wood', {walk: true});
+add('vol', 'tile', flat(rect(183.97, -1.04, 192.47, 4.84), H + 0.003));
 
 MAT.concCol = M({color: 0xb9b6b0, roughness: .8}); flag('L1', 'concCol', {collide: true});
 add('roof', 'roof', boxP(184.2, -0.8, 190.75, 4.6, H + 3.2, H + 3.45));
-for (let x = 184.6; x < 190.4; x += 0.28) add('L1', 'woodDark', boxP(x, -0.7, x + 0.06, -0.58, H + 0.15, H + 3.15));
-for (let y = -0.4; y < 4.3; y += 0.28) add('L1', 'woodDark', boxP(184.32, y, 184.44, y + 0.06, H + 0.15, H + 3.15));
-for (let y = -0.9; y < 4.8; y += 0.4) add('L1', 'woodDark', boxP(190.5, y, 192.45, y + 0.08, H + 2.95, H + 3.1));
-for (const [x, y] of [[192.3, -0.9], [192.3, 4.7]]) add('L1', 'steel', boxP(x - .06, y - .06, x + .06, y + .06, H, H + 3.1));
-add('L1', 'steel', boxP(192.25, -0.95, 192.37, 4.78, H + 2.95, H + 3.12));
+for (let x = 184.6; x < 190.4; x += 0.28) add('vol', 'woodDark', boxP(x, -0.7, x + 0.06, -0.58, H + 0.15, H + 3.15));
+for (let y = -0.4; y < 4.3; y += 0.28) add('vol', 'woodDark', boxP(184.32, y, 184.44, y + 0.06, H + 0.15, H + 3.15));
+for (let y = -0.9; y < 4.8; y += 0.4) add('vol', 'woodDark', boxP(190.5, y, 192.45, y + 0.08, H + 2.95, H + 3.1));
+for (const [x, y] of [[192.3, -0.9], [192.3, 4.7]]) add('vol', 'steel', boxP(x - .06, y - .06, x + .06, y + .06, H, H + 3.1));
+add('vol', 'steel', boxP(192.25, -0.95, 192.37, 4.78, H + 2.95, H + 3.12));
 
 // guard rail at stair void top
 add('L1', 'rail', seg(200.01, 15.95, 201.21, 15.95, 0.03, H, H + 1.1));
@@ -524,7 +533,7 @@ function glassSpec(lv, x0, y0, x1, y1) {
 for (const lv of [0, 1]) for (const s of D['L' + lv].glass) {
   const [x0, y0, x1, y1] = s; if (Math.hypot(x1 - x0, y1 - y0) < 0.2) continue;
   const [a, b, top] = glassSpec(lv, x0, y0, x1, y1); const base = lv ? H : 0;
-  const gname = lv ? 'L1' : 'L0';
+  const gname = lv ? (Math.max(y0, y1) < 5.5 ? 'vol' : 'L1') : 'L0';
   add(gname, 'glass', seg(x0, y0, x1, y1, 0.02, a, b));
   if (a - base > 0.05) add(gname, 'plaster', seg(x0, y0, x1, y1, 0.16, base, a));
   if (top - b > 0.05) add(gname, lv && top > H + 4 ? 'plasterUp' : 'plaster', seg(x0, y0, x1, y1, 0.16, b, top));
@@ -539,9 +548,9 @@ for (const lv of [0, 1]) {
     const xs = p[0].map(q => q[0]), ys = p[0].map(q => q[1]);
     const mx = (Math.min(...xs) + Math.max(...xs)) / 2, my = (Math.min(...ys) + Math.max(...ys)) / 2;
     const top = lv ? (onPer(mx, my) ? ROOF1 + 0.8 : H + 3.0) : H;
-    add(lv ? 'L1' : 'L0', 'plaster', prism(p, base + 2.1, top));
+    add(lv ? (my < 5.5 ? 'vol' : 'L1') : 'L0', 'plaster', prism(p, base + 2.1, top));
   }
-  for (const [x0, y0, x1, y1] of D['L' + lv].leaves) add(lv ? 'L1' : 'L0', 'door', boxP(x0, y0, x1, y1, base + 0.01, base + 2.1));
+  for (const [x0, y0, x1, y1] of D['L' + lv].leaves) add(lv ? (y1 < 5.5 ? 'vol' : 'L1') : 'L0', 'door', boxP(x0, y0, x1, y1, base + 0.01, base + 2.1));
 }
 // porch (front vestibule) closures above openings + parapet coping + fins
 add('L1', 'plasterUp', seg(189.06, 10.06, 196.76, 10.06, 0.18, H + 2.6, ROOF1 + 0.8));
@@ -590,14 +599,14 @@ lightPanelMat.userData.base = .6;
 flush();
 
 // ---------- furniture ----------
-const FUR = {L0: new THREE.Group(), L1: new THREE.Group()};
-G('furnL0').add(FUR.L0); G('furnL1').add(FUR.L1);
+const FUR = {L0: new THREE.Group(), L1: new THREE.Group(), vol: new THREE.Group()};
+G('furnL0').add(FUR.L0); G('furnL1').add(FUR.L1); G('furnVol').add(FUR.vol);
 const geoCache = {};
 function mergeParts(parts) { return mergeGeometries(parts.map(g => { g = g.index ? g.toNonIndexed() : g; for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(a)) g.deleteAttribute(a); return g; }), false); }
 function B(w, h, d, x, y, z, rx = 0) { const g = new THREE.BoxGeometry(w, h, d); if (rx) g.rotateX(rx); g.translate(x, y, z); return g; }
 function C(r, h, x, y, z, seg = 10) { const g = new THREE.CylinderGeometry(r, r, h, seg); g.translate(x, y, z); return g; }
 // chair: front +Z
-const chairGeo = mergeParts([B(.44, .05, .42, 0, .45, .02), B(.44, .42, .05, 0, .7, -.2, -0.12), C(.015, .45, -.19, .225, .18), C(.015, .45, .19, .225, .18), C(.015, .45, -.19, .225, -.17), C(.015, .45, .19, .225, -.17)]);
+const chairGeo = mergeParts([B(.38, .05, .4, 0, .45, .02), B(.38, .4, .05, 0, .7, -.2, -0.12), C(.015, .45, -.19, .225, .18), C(.015, .45, .19, .225, .18), C(.015, .45, -.19, .225, -.17), C(.015, .45, .19, .225, -.17)]);
 function rrect(w, d, r) { const s = new THREE.Shape(), x = w / 2, y = d / 2; s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.quadraticCurveTo(x, -y, x, -y + r); s.lineTo(x, y - r); s.quadraticCurveTo(x, y, x - r, y); s.lineTo(-x + r, y); s.quadraticCurveTo(-x, y, -x, y - r); s.lineTo(-x, -y + r); s.quadraticCurveTo(-x, -y, -x + r, -y); return s; }
 function cushion(w, d, t, r) { const g = new THREE.ExtrudeGeometry(rrect(w - .03, d - .03, r), {depth: t - .03, bevelEnabled: true, bevelThickness: .015, bevelSize: .015, bevelSegments: 2, curveSegments: 3}); g.rotateX(-Math.PI / 2); g.translate(0, .015, 0); return g; }
 const mainSeat = mergeParts([cushion(.48, .46, .08, .05).translate(0, .4, .03), cushion(.48, .5, .07, .05).rotateX(Math.PI / 2).rotateX(-0.12).translate(0, .8, -.2)]);
@@ -621,7 +630,7 @@ const chairMats = {main: M({color: 0x34363f, roughness: .95}), kids: M({color: 0
     lists[k].forEach(([x, y, a, lv], i) => { o.position.copy(W3(x, y, lv ? H + 0.012 : 0.05)); o.rotation.set(0, yawOf(a), 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix);
       if (k === 'kids') im.setColorAt(i, kidCols[i % 5]);
       if (k !== 'stool') seats.push({x, y, h: lv ? H + 0.012 : 0.05, th: a, kind: k === 'arm' ? 'vol' : k}); });
-    for (const x of ims) (lists[k][0] && lists[k][0][3] ? FUR.L1 : FUR.L0).add(x);
+    for (const x of ims) (k === 'arm' || k === 'stool' ? FUR.vol : lists[k][0] && lists[k][0][3] ? FUR.L1 : FUR.L0).add(x);
   }
 }
 function addMesh(geo, mat, parent, cast = true) { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = true; parent.add(m); return m; }
@@ -647,10 +656,10 @@ addMesh(B(.96, 1.0, .56, 0, .5, 0), MAT.woodDark, FUR.L0).position.copy(W3(214.9
   const sg = new THREE.Mesh(new THREE.PlaneGeometry(3.4, .64), new THREE.MeshStandardMaterial({map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .25})); sg.position.set(0, 3.55, 1.45); cg.add(sg); window.__coffeeSign = sg;
 }
 // volunteers: tables + counter
-addMesh(B(3.9, .05, .9, 0, .74, 0), MAT.wood, FUR.L1).position.copy(W3(187.75, 0.63, H));
-addMesh(B(3.7, .05, .8, 0, .74, 0), MAT.wood, FUR.L1).position.copy(W3(187.75, 2.6, H));
-for (const yy of [0.63, 2.6]) for (const xx of [186.0, 189.5]) addMesh(C(.03, .72, 0, .36, 0), MAT.steel, FUR.L1).position.copy(W3(xx, yy, H));
-addMesh(B(3.67, 1.05, .66, 0, .52, 0), MAT.woodDark, FUR.L1).position.copy(W3(188.33, 3.95, H));
+addMesh(B(3.9, .05, .9, 0, .74, 0), MAT.wood, FUR.vol).position.copy(W3(187.75, 0.63, H));
+addMesh(B(3.7, .05, .8, 0, .74, 0), MAT.wood, FUR.vol).position.copy(W3(187.75, 2.6, H));
+for (const yy of [0.63, 2.6]) for (const xx of [186.0, 189.5]) addMesh(C(.03, .72, 0, .36, 0), MAT.steel, FUR.vol).position.copy(W3(xx, yy, H));
+addMesh(B(3.67, 1.05, .66, 0, .52, 0), MAT.woodDark, FUR.vol).position.copy(W3(188.33, 3.95, H));
 // kids under-2 fixtures
 for (const y of [22.75, 24.55, 26.35, 28.18]) addMesh(B(1.29, .9, .75, 0, .45, 0), MAT.white, FUR.L1).position.copy(W3(198.42, y + .35, H));
 // kitchens (ilustrativo)
@@ -707,8 +716,9 @@ function drawLED(t) {
   x.fillStyle = g; x.fillRect(0, 0, w, h);
   if (ledMode === 'louvor') for (let i = 0; i < 12; i++) { x.fillStyle = `rgba(255,255,255,${.05 + .04 * Math.sin(t + i)})`; x.beginPath(); x.arc((i * 97 + t * 40) % w, h / 2 + Math.sin(t * .7 + i) * 160, 40 + i * 6, 0, 7); x.fill(); }
   x.textAlign = 'center'; x.textBaseline = 'middle';
-  if (ledMode === 'prega') { x.fillStyle = '#f5c242'; x.font = '700 40px Inter,Arial'; x.fillText('MENSAGEM', w / 2, 170); x.fillStyle = '#fff'; x.font = '800 86px Inter,Arial'; x.fillText('Família que permanece', w / 2, 270); x.font = '500 36px Inter,Arial'; x.fillStyle = '#ccc'; x.fillText('Culto de Celebração', w / 2, 360); }
-  else if (ledMode === 'louvor') { x.fillStyle = '#fff'; x.font = '800 96px Inter,Arial'; x.fillText('LOUVOR & ADORAÇÃO', w / 2, h / 2); }
+  const fit = (t, y, px, wt) => { let sz = px; x.font = `${wt} ${sz}px Inter,Arial`; const mw = w * 0.86; const m = x.measureText(t).width; if (m > mw) { sz = Math.floor(px * mw / m); x.font = `${wt} ${sz}px Inter,Arial`; } x.fillText(t, w / 2, y); };
+  if (ledMode === 'prega') { x.fillStyle = '#f5c242'; x.font = '700 40px Inter,Arial'; x.fillText('MENSAGEM', w / 2, 170); x.fillStyle = '#fff'; fit('Família que permanece', 270, 86, 800); x.font = '500 36px Inter,Arial'; x.fillStyle = '#ccc'; x.fillText('Culto de Celebração', w / 2, 360); }
+  else if (ledMode === 'louvor') { x.fillStyle = '#fff'; fit('LOUVOR & ADORAÇÃO', h / 2, 96, 800); }
   else { x.fillStyle = '#fff'; x.font = '800 110px Inter,Arial'; x.fillText('FAMÍLIA', w / 2, h / 2 - 60); x.fillStyle = '#f5c242'; x.fillText('BRAVE', w / 2, h / 2 + 60); x.font = '500 34px Inter,Arial'; x.fillStyle = '#ddd'; x.fillText('Seja bem-vindo', w / 2, h / 2 + 150); }
   ledT.needsUpdate = true;
 }
@@ -776,7 +786,7 @@ const nearRoad = (x, y) => S.roadL.some((p, i) => Math.hypot((p[0] + S.roadR[i][
 let nt = 0;
 for (let i = 0; i < 500 && nt < 34; i++) { const x = rnd(178.5, 224), y = rnd(46, 80); if (!inLot(x, y) || nearRoad(x, y) || Math.hypot(x - 187.15, y - 69.19) < 6 || (x < 191 && y < 47)) continue; tree(x, y, HP); nt++; }
 for (let i = 0; i < 90; i++) { const x = rnd(120, 300), y = rnd(-60, 150); if (y < 25 && !(x < 150 || x > 300)) continue; if (inLot(x, y) || (x > 170 && x < 232 && y < 90)) continue; tree(x, y, fOut(x, y), 1.25); }
-for (let s = 0; s < 100; s += 9) { const x = 178 + 0.9773 * s - 0.212 * 1.5, y = 4.0 + 0.212 * s - 0.9773 * 1.5; if ((x > 183 && x < 194) || Math.abs(x - 205) < 4) continue; tree(x, y, H, .8); }
+for (let s = 0; s < 100; s += 9) { const x = 178 + 0.9773 * s - 0.212 * 1.5, y = 4.0 + 0.212 * s - 0.9773 * 1.5; if ((x > 183 && x < 199) || Math.abs(x - 205) < 4) continue; tree(x, y, H, .8); }
 // shrubs: south garden, talude, plateau edge, along hall planter
 const tSul = (x, y) => { const yt = 4.2 + (x - 176.7) * 0.1986; return THREE.MathUtils.clamp(H * (9.95 - y) / (9.95 - yt), 0, H); };
 for (let i = 0; i < 26; i++) { const x = rnd(177.5, 200.8), yt = 4.2 + (x - 176.7) * 0.1986, y = rnd(yt + .6, 9.7); if (Math.abs(x - 191.7) < 1.2) continue; shrub(x, y, tSul(x, y) - 0.05, rnd(.35, .55)); }
@@ -831,10 +841,10 @@ for (const [x, y] of [[207.6, 22], [207.6, 30], [202.3, 26]]) lamp(x, y, 0.03, 3
 }
 
 // bake static meshes to cut draw calls
-bake(FUR.L0, 'furnL0'); bake(stage, 'stageB'); bake(FUR.L1, 'furnL1');
+bake(FUR.L0, 'furnL0'); bake(FUR.vol, 'furnVolB'); bake(stage, 'stageB'); bake(FUR.L1, 'furnL1');
 { const tmp = []; G('site').children.forEach(c => { if (c.isGroup) tmp.push(c); }); for (const g of tmp) bake(g, 'site'); }
 flush();
-G('furnL1').add(G('stageB'));
+G('furnL1').add(G('stageB')); G('furnVol').add(G('furnVolB'));
 // ---------- people ----------
 function colorize(g, hex) { g = g.index ? g.toNonIndexed() : g; const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }
 function mergeC(list) { return mergeGeometries(list.map(([g, c]) => { g = colorize(g, c); for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(a)) g.deleteAttribute(a); return g; }), false); }
@@ -1060,8 +1070,9 @@ for (const [t, sub, x, y, lv] of LABELS) {
 const state = {mob: true, ppl: true, roof: true, up: true, lbl: false, hq: !MOBILE};
 function applyVisibility() {
   G('furnL0').visible = state.mob; G('furnL1').visible = state.mob && state.up;
-  G('L1').visible = state.up; G('roof').visible = state.roof; peopleG.visible = state.ppl;
-  for (const a of actors) { const y = a.p.g.position.y; a.p.g.visible = state.up || y < H - 0.5; }
+  G('L1').visible = state.up; G('furnVol').visible = state.mob; G('roof').visible = state.roof; peopleG.visible = state.ppl;
+  const inUp = (x, y, h) => h > H - 0.5 && h < H + 3 && x > 179.8 && x < 201.7 && y > 9.85 && y < 30;
+  for (const a of actors) { const g = a.p.g.position; a.p.g.visible = state.up || !inUp(g.x + OX, OY - g.z, g.y); }
   for (const k in crowd) for (const part in crowd[k]) crowd[k][part].visible = true;
   if (!state.up) { for (const c of crowdState) if (c.s.h > 1) { /* hide upper crowd by moving away */ } }
   crowdUpperHidden(!state.up);
@@ -1071,7 +1082,7 @@ function applyVisibility() {
 }
 function crowdUpperHidden(hide) {
   if (!hide) { updateCrowd(clock.elapsedTime, true); return; }
-  for (const c of crowdState) if (c.s.h > 1) { _o.position.set(0, -50, 0); _o.updateMatrix(); for (const part in crowd[c.k]) crowd[c.k][part].setMatrixAt(c.i, _o.matrix); }
+  for (const c of crowdState) if (c.s.h > 1 && c.s.y > 9) { _o.position.set(0, -50, 0); _o.updateMatrix(); for (const part in crowd[c.k]) crowd[c.k][part].setMatrixAt(c.i, _o.matrix); }
   for (const k in crowd) for (const part in crowd[k]) crowd[k][part].instanceMatrix.needsUpdate = true;
 }
 const TOG = [['mob', 'Mobília'], ['ppl', 'Pessoas'], ['roof', 'Telhados / coberturas'], ['up', 'Pavimento superior'], ['lbl', 'Nomes dos ambientes'], ['hq', 'Qualidade alta (oclusão)']];
@@ -1087,12 +1098,12 @@ const setTog = (k, v) => { state[k] = v; [...tgBox.children][TOG.findIndex(t => 
 const VIEWS = [
   ['Vista geral', [55, 48, 62], [8, 3, -5], {roof: true, up: true}],
   ['Auditório', [188.3, 13.2, H + 3.2], [188.3, 28.5, H + 1.6], {roof: false, up: true}, true],
-  ['Palco', [188.3, 27.15, H + 2.4], [188.3, 13.0, H + 0.6], {roof: false, up: true}, true],
+  ['Palco', [188.3, 29.15, H + 3.1], [188.3, 15.0, H + 0.4], {roof: false, up: true}, true],
   ['Kids', [181.5, 21.2, 2.4], [189.5, 16.5, 0.6], {roof: false, up: false}, true],
   ['Pátio', [223.5, 34.5, 3.2], [210, 20, 1], {roof: true, up: true}, true],
   ['Térreo (planta)', [190, 20, 34], [190, 20.1, 0], {roof: false, up: false}],
   ['Superior (planta)', [190, 20, 40], [190, 20.1, 4], {roof: false, up: true}],
-  ['Voluntários', [195.5, 8.5, H + 3.5], [187.5, 1.5, H + .5], {roof: false, up: true}, true],
+  ['Voluntários', [196.5, -2.5, H + 2.4], [187.5, 1.8, H + 0.9], {roof: true, up: true}, true],
 ];
 let tween = null;
 function goView(v) {
