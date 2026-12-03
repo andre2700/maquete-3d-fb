@@ -468,8 +468,7 @@ flag('vol', 'plaster', {collide: true}); flag('vol', 'wood', {walk: true}); flag
 flag('L1', 'plaster', {collide: true}); flag('L1', 'plasterUp', {collide: true});
 add('L1', 'carpet', flat([[[180.1, 16.95], [187.15, 16.95], [187.15, 11.3], [196.6, 11.3], [196.6, 29.65], [180.1, 29.65]]], H + 0.012));
 flag('L1', 'carpet', {walk: true});
-add('ceilUp', 'ceilBlock', boxP(179.95, 11.2, 187.12, 16.92, H + 3.0, H + 3.15));
-add('ceilUp', 'ceilBlock', boxP(196.76, 22.72, 199.2, 29.79, H + 3.0, H + 3.15));
+
 MAT.ceilBlock = M({color: 0xe9e6e0});
 // main stage (palco) with curved front
 { const pts = []; for (let i = 0; i <= 24; i++) { const t = Math.PI * i / 24; pts.push([188.35 + Math.cos(Math.PI - t) * 4.6, 27.2 - Math.sin(t) * 0.75]); }
@@ -666,24 +665,30 @@ for (const y of [22.75, 24.55, 26.35, 28.18]) addMesh(B(1.29, .9, .75, 0, .45, 0
 for (const [x0, y0, x1, y1] of [[186.15, 15.15, 189.0, 15.75], [189.4, 15.15, 192.2, 15.75], [189.35, 10.4, 191.9, 11.0], [186.2, 11.4, 186.8, 14.6]]) { const g = boxP(x0, y0, x1, y1, 0.04, 0.92); addMesh(g, MAT.inox, FUR.L0); }
 addMesh(boxP(187.2, 12.6, 188.4, 14.2, 0.04, 0.92), MAT.inox, FUR.L0);
 // classrooms: kids tables & tiny chairs (ilustrativo)
+const PCm = {}; const PC = (c, r = .75) => PCm[c + '_' + r] || (PCm[c + '_' + r] = M({color: c, roughness: r}));
+const KROOMS = [[180.17, 22.15, 185.08, 25.2, 'E', 'S'], [185.32, 22.15, 190.33, 25.2, 'W', 'S'], [180.17, 26.35, 185.08, 29.75, 'E', 'N'], [185.32, 26.35, 191.2, 29.75, 'W', 'N']];
 { const tg = mergeParts([C(.45, .04, 0, .55, 0, 20), C(.04, .55, 0, .27, 0)]);
   const kc = mergeParts([B(.3, .03, .3, 0, .3, 0), B(.3, .28, .03, 0, .45, -.14), C(.012, .3, -.13, .15, .13), C(.012, .3, .13, .15, .13), C(.012, .3, -.13, .15, -.13), C(.012, .3, .13, .15, -.13)]);
-  const rooms = [[180.1, 22.0, 185.0, 25.1], [185.5, 22.0, 191.4, 25.1], [180.1, 26.4, 185.0, 29.6], [185.5, 26.4, 191.4, 29.6], [191.6, 26.4, 196.5, 29.6]];
   const cols = [0xf2c14e, 0x4fb3bf, 0xe56b6f, 0x81b29a];
-  for (const [x0, y0, x1, y1] of rooms) {
+  for (const [x0, y0, x1, y1] of KROOMS) {
     const w = x1 - x0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     for (const dx of [-w / 4, w / 4]) { addMesh(tg, MAT.white, FUR.L0).position.copy(W3(cx + dx, cy, 0.04));
-      for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + .3; const m = addMesh(kc, M({color: cols[k], roughness: .5}), FUR.L0); m.position.copy(W3(cx + dx + Math.cos(a) * .7, cy + Math.sin(a) * .7, 0.04)); m.rotation.y = yawOf(a + Math.PI);
+      for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + .3; const m = addMesh(kc, PC(cols[k], .5), FUR.L0); m.position.copy(W3(cx + dx + Math.cos(a) * .7, cy + Math.sin(a) * .7, 0.04)); m.rotation.y = yawOf(a + Math.PI);
         seats.push({x: cx + dx + Math.cos(a) * .7, y: cy + Math.sin(a) * .7, h: 0.04, th: a + Math.PI, kind: 'class', s: .55}); } }
-    // whiteboard
-    addMesh(B(1.8, 1.0, .03, 0, 1.4, 0), MAT.white, FUR.L0).position.copy(W3(cx, y1 - 0.07, 0));
   }
-  // parquinho: slide + soft blocks + ball pit
-  const pg = new THREE.Group(); pg.position.copy(W3(194.0, 23.6, 0.04)); FUR.L0.add(pg);
-  addMesh(B(1, 1.2, 1, -1.2, .6, 0), M({color: 0x4fb3bf}), pg); addMesh(B(.7, .06, 2.0, -1.2, .65, 1.2, -0.55), M({color: 0xf2c14e, roughness: .3}), pg);
-  addMesh(C(1.0, .5, 1.2, .25, -.2, 24), M({color: 0xe56b6f}), pg);
-  for (let i = 0; i < 40; i++) addMesh(new THREE.SphereGeometry(.07, 8, 6).translate(1.2 + rnd(-.8, .8), .52, -.2 + rnd(-.8, .8)), M({color: pick([0xf2c14e, 0x4fb3bf, 0xe56b6f, 0x81b29a, 0xffffff])}), pg, false);
-  for (let i = 0; i < 6; i++) addMesh(B(.4, .4, .4, rnd(-1.5, 1.5), .2 + (i > 3 ? .4 : 0), rnd(-1.5, -.8)), M({color: pick(cols)}), pg);
+  // parquinho: piso emborrachado, escorregador, piscina de bolinhas, blocos, casinha
+  const pg = new THREE.Group(); pg.position.copy(W3(194.0, 23.7, 0.04)); FUR.L0.add(pg);
+  const eva = tex(256, 256, (x, w) => { const cc = ['#f2c14e', '#4fb3bf', '#e56b6f', '#81b29a']; for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { x.fillStyle = cc[(i + j * 2) % 4]; x.fillRect(i * 128, j * 128, 128, 128); } x.strokeStyle = 'rgba(0,0,0,.15)'; x.lineWidth = 3; x.strokeRect(0, 0, 256, 256); x.beginPath(); x.moveTo(128, 0); x.lineTo(128, 256); x.moveTo(0, 128); x.lineTo(256, 128); x.stroke(); }, 1.2);
+  addMesh(flat(rect(191.5, 22.25, 196.45, 29.65), 0.055), M({map: eva, roughness: .9}), FUR.L0, false);
+  addMesh(B(1, 1.2, 1, -1.2, .6, 0), PC(0x4fb3bf), pg); addMesh(B(.7, .06, 2.0, -1.2, .65, 1.2, -0.55), PC(0xf2c14e, .3), pg);
+  addMesh(B(.9, .3, .3, -1.2, .15, -.65), PC(0xe56b6f), pg); addMesh(B(.9, .3, .3, -1.2, .45, -.6), PC(0x81b29a), pg); addMesh(B(.9, .3, .3, -1.2, .75, -.55), PC(0xf2c14e), pg);
+  addMesh(C(1.0, .5, 1.3, .25, -.4, 24), PC(0xe56b6f), pg);
+  for (let i = 0; i < 60; i++) addMesh(new THREE.SphereGeometry(.07, 8, 6).translate(1.3 + rnd(-.85, .85), .52, -.4 + rnd(-.85, .85)), PC(pick([0xf2c14e, 0x4fb3bf, 0xe56b6f, 0x81b29a, 0xffffff])), pg, false);
+  for (let i = 0; i < 8; i++) addMesh(B(.4, .4, .4, rnd(-.4, 1.8), .2 + (i > 5 ? .4 : 0), rnd(.7, 1.3)), PC(pick(cols)), pg);
+  // sala 5 (maternal): casinha, tapete, estante, puffs
+  const s5 = new THREE.Group(); s5.position.copy(W3(194.0, 28.0, 0.06)); FUR.L0.add(s5);
+  addMesh(B(1.4, 1.2, 1.2, 1.6, .6, -.9), PC(0xfff3e0), s5); addMesh(new THREE.ConeGeometry(1.05, .8, 4).rotateY(Math.PI / 4).translate(1.6, 1.6, -.9), PC(0xe56b6f), s5);
+  addMesh(B(.5, .8, .05, 1.6, .4, -.29), PC(0x4fb3bf), s5);
 }
 // hall: sofas + reception
 addMesh(B(2.0, .45, .8, 0, .22, 0), M({color: 0x2f4858, roughness: .9}), FUR.L0).position.copy(W3(198.2, 20.6, 0.04));
@@ -840,6 +845,103 @@ for (const [x, y] of [[207.6, 22], [207.6, 30], [202.3, 26]]) lamp(x, y, 0.03, 3
     for (const [wx, wz] of [[-.82, 1.38], [.82, 1.38], [-.82, -1.38], [.82, -1.38]]) { addMesh(tire, MAT.black, g).position.set(wx, .33, wz); addMesh(rim, MAT.inox, g, false).position.set(wx, .33, wz); }
     for (const sx of [-.6, .6]) { addMesh(B(.32, .1, .05, sx, .72, 2.24), headM, g, false); addMesh(B(.34, .1, .05, sx, .78, -2.22), tailM, g, false); }
   }
+}
+
+// ---------- ambientes: mobiliário e acabamentos (ilustrativo) ----------
+{
+  const potPlant = (parent, x, y, h, s = 1) => { const g = new THREE.Group(); g.position.copy(W3(x, y, h)); g.scale.setScalar(s); parent.add(g);
+    addMesh(new THREE.CylinderGeometry(.22, .16, .45, 14).translate(0, .225, 0), PC(0xd9cfc1, .6), g);
+    for (let i = 0; i < 3; i++) addMesh(crown(rnd(.22, .32), rnd(.25, .3), .45, .3, rnd(-.12, .12), .65 + i * .22, rnd(-.12, .12), 1), leafVC, g); };
+  const panelW = (parent, x0, y0, x1, y1, h0, h1, col) => addMesh(seg(x0, y0, x1, y1, .02, h0, h1), PC(col, .9), parent, false);
+  const bin = (parent, x, y, h, c) => addMesh(B(.28, .22, .3, 0, .11, 0), PC(c, .6), parent).position.copy(W3(x, y, h));
+  const puff = (parent, x, y, h, c, r = .32) => { const m = addMesh(new THREE.SphereGeometry(r, 16, 10).scale(1, .62, 1).translate(0, r * .55, 0), PC(c, .95), parent); m.position.copy(W3(x, y, h)); };
+  const rug = (parent, x0, y0, x1, y1, h, c) => addMesh(flat(rect(x0, y0, x1, y1), h), PC(c, 1), parent, false);
+  const rugRound = (parent, x, y, r, h, c) => { const g = new THREE.CircleGeometry(r, 32); g.rotateX(-Math.PI / 2); const m = addMesh(g, PC(c, 1), parent, false); m.position.copy(W3(x, y, h)); };
+  const pastel = [0xfde2b8, 0xcfe8e4, 0xf8d0cf, 0xdcead2, 0xe3dcf2];
+  const brights = [0xf2c14e, 0x4fb3bf, 0xe56b6f, 0x81b29a, 0x9b8ec9];
+  // ---- salas kids: forro rebaixado a 2,80 m, luminárias, tapete, estantes, lousa, cantinho de leitura, cabideiro
+  const DROP = 2.8;
+  for (const [i, [x0, y0, x1, y1, wb, far]] of KROOMS.entries()) {
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = x1 - x0;
+    add('L0', 'ceil', flatDown(rect(x0, y0, x1, y1), DROP));
+    for (const dx of [-w / 4, w / 4]) add('L0', 'panel', new THREE.CircleGeometry(.32, 24).rotateX(Math.PI / 2).translate(cx + dx - OX, DROP - .006, OY - cy));
+    rugRound(FUR.L0, cx, cy, Math.min(1.35, (y1 - y0) / 2 - .2), 0.05, pastel[i % 5]);
+    // estante de nichos com caixas coloridas na parede oposta ao corredor
+    const yf = far === 'S' ? y0 + .2 : y1 - .2;
+    addMesh(boxP(x0 + .5, yf - .18, x1 - .5, yf + .18, 0.04, 0.9), PC(0xf4efe6, .6), FUR.L0);
+    for (let k = 0; k < Math.floor((w - 1.2) / .38); k++) for (const hh of [.08, .5]) bin(FUR.L0, x0 + .7 + k * .38, yf + (far === 'S' ? .06 : -.06), hh, brights[(k + i + (hh > .2 ? 2 : 0)) % 5]);
+    for (let k = 0; k < 5; k++) { const bx = x0 + .7 + k * .5; addMesh(B(.06, .24, .18, 0, .12, 0), PC(brights[(k + i) % 5], .7), FUR.L0).position.copy(W3(bx, yf, 0.94)); }
+    // lousa + painel colorido na parede lateral
+    const xw = wb === 'E' ? x1 - .03 : x0 + .03, sg = wb === 'E' ? -1 : 1;
+    panelW(FUR.L0, xw + sg * .005, y0 + .25, xw + sg * .005, y1 - .25, 0.0, 1.1, pastel[(i + 2) % 5]);
+    addMesh(seg(xw + sg * .02, cy - .9, xw + sg * .02, cy + .9, .03, 1.1, 2.1), MAT.white, FUR.L0); addMesh(seg(xw + sg * .04, cy - .92, xw + sg * .04, cy + .92, .02, 1.08, 1.12), MAT.steel, FUR.L0, false);
+    // cantinho de leitura: puffs + plantinha
+    const xr = wb === 'E' ? x0 + .55 : x1 - .55, yr = far === 'S' ? y0 + .75 : y1 - .75;
+    puff(FUR.L0, xr, yr, 0.05, brights[(i + 1) % 5]); puff(FUR.L0, xr + (wb === 'E' ? .55 : -.55), yr + (far === 'S' ? .25 : -.25), 0.05, brights[(i + 3) % 5], .28);
+    potPlant(FUR.L0, wb === 'E' ? x1 - .3 : x0 + .3, far === 'S' ? y0 + .3 : y1 - .3, 0.04, .8);
+    // cabideiro com mochilas perto da porta (parede do corredor)
+    const yc = far === 'S' ? y1 - .05 : y0 + .05, xc0 = wb === 'E' ? x0 + .4 : x1 - 1.6;
+    addMesh(seg(xc0, yc, xc0 + 1.2, yc, .04, 1.25, 1.33), PC(0xc49a6c, .6), FUR.L0);
+    for (let k = 0; k < 4; k++) addMesh(B(.24, .3, .12, 0, 1.05, 0), PC(brights[(k + i) % 5], .8), FUR.L0).position.copy(W3(xc0 + .15 + k * .3, yc + (far === 'S' ? -.07 : .07), 0));
+  }
+  // corredor e parquinho/sala 5 com forro rebaixado
+  add('L0', 'ceil', flatDown(rect(180.17, 25.2, 191.3, 26.35), DROP)); for (let x = 181.5; x < 191; x += 2.4) add('L0', 'panel', new THREE.CircleGeometry(.2, 20).rotateX(Math.PI / 2).translate(x - OX, DROP - .006, OY - 25.78));
+  add('L0', 'ceil', flatDown(rect(191.35, 22.15, 196.6, 29.75), 3.0)); for (const [x, y] of [[193, 23.7], [195.2, 23.7], [193, 28], [195.2, 28]]) add('L0', 'panel', new THREE.CircleGeometry(.35, 24).rotateX(Math.PI / 2).translate(x - OX, 2.994, OY - y));
+  for (let k = 0; k < 6; k++) addMesh(seg(181 + k * 1.75, 25.27, 182.4 + k * 1.75, 25.27, .02, 1.6, 2.1), PC(brights[k % 5], .8), FUR.L0, false); // faixa decorativa no corredor
+  addMesh(boxP(191.6, 29.35, 194.4, 29.7, 0.04, 0.9), PC(0xf4efe6, .6), FUR.L0); for (let k = 0; k < 7; k++) bin(FUR.L0, 191.8 + k * .38, 29.5, .08, brights[k % 5]);
+  rugRound(FUR.L0, 193.4, 27.8, 1.1, 0.065, 0xcfe8e4); puff(FUR.L0, 192.6, 27.3, 0.06, 0xf2c14e); puff(FUR.L0, 193.9, 27.0, 0.06, 0x4fb3bf); puff(FUR.L0, 192.9, 28.6, 0.06, 0xe56b6f);
+  addMesh(boxP(196.0, 22.4, 196.45, 24.9, 0.06, 1.1), PC(0xf4efe6, .6), FUR.L0); for (let k = 0; k < 6; k++) bin(FUR.L0, 196.2, 22.6 + k * .4, .3 + (k % 2) * .4, brights[k % 5]);
+  // ---- sanitários: bancadas com cubas, torneiras e espelhos (térreo e superior)
+  const mirrorM = new THREE.MeshStandardMaterial({color: 0xdfe6ea, metalness: 1, roughness: .04, envMapIntensity: 1.3});
+  for (const base of [0, H]) { const par = base ? FUR.L1 : FUR.L0;
+    for (const [x0, x1] of [[180.25, 182.05], [184.15, 186.25]]) {
+      addMesh(boxP(x0, 15.08, x1, 15.65, base + 0.78, base + 0.86), PC(0xf2f0ec, .3), par); addMesh(boxP(x0 + .05, 15.14, x1 - .05, 15.64, base + 0.04, base + 0.78), PC(0x8a6e52, .6), par);
+      const n = Math.max(2, Math.floor((x1 - x0) / .85));
+      for (let k = 0; k < n; k++) { const x = x0 + (k + .5) * (x1 - x0) / n;
+        addMesh(new THREE.CylinderGeometry(.19, .15, .12, 18).translate(x - OX, base + .92, OY - 15.34), MAT.white, par);
+        addMesh(limb([x - OX, base + .86, OY - 15.58], [x - OX, base + 1.12, OY - 15.58], .015, .015), MAT.inox, par); addMesh(limb([x - OX, base + 1.12, OY - 15.58], [x - OX, base + 1.12, OY - 15.44], .012, .012), MAT.inox, par);
+        addMesh(seg(x - .36, 15.655, x + .36, 15.655, .015, base + 1.05, base + 1.95), mirrorM, par, false); }
+    } }
+  // ---- Brave Kids Under 2 (sala de amamentação, vê o culto pelo vidro)
+  add('L1', 'ceil', flatDown(rect(196.85, 18.88, 201.25, 22.72), H + 2.8)); add('L1', 'ceil', flatDown(rect(196.79, 22.72, 199.2, 29.79), H + 2.8)); add('L1', 'ceil', flatDown(rect(179.95, 11.2, 187.12, 16.92), H + 2.9));
+  flag('L1', 'ceil', {cast: false});
+  const NB = FUR.L1;
+  rug(NB, 197.0, 19.15, 199.5, 22.5, H + 0.014, 0xf3e3d3);
+  const nurse = (x, y, th, c) => { const g = new THREE.Group(); g.position.copy(W3(x, y, H)); g.rotation.y = yawOf(th); NB.add(g);
+    addMesh(cushion(.8, .7, .16, .08).translate(0, .3, .02), PC(c, .95), g); addMesh(cushion(.8, .7, .14, .08).rotateX(Math.PI / 2).rotateX(-.18).translate(0, .62, -.3), PC(c, .95), g);
+    for (const sx of [-1, 1]) addMesh(cushion(.16, .7, .32, .06).translate(sx * .38, .3, .0), PC(c, .95), g);
+    addMesh(B(.74, .06, .64, 0, .27, 0), PC(0xc49a6c, .6), g); for (const [lx, lz] of [[-.32, -.27], [.32, -.27], [-.32, .27], [.32, .27]]) addMesh(limb([lx, 0, lz], [lx, .27, lz], .02, .025), PC(0x8a6e52, .5), g); addMesh(cushion(.45, .4, .14, .06).translate(0, .45, .02), PC(0xf8f4ee, 1), g);
+    const o = addMesh(cushion(.5, .4, .32, .08), PC(c, .95), g); o.position.set(0, 0, .75); };
+  nurse(198.05, 19.85, Math.PI, 0xa8c6b8); nurse(198.05, 21.7, Math.PI, 0xe8b9a6);
+  addMesh(new THREE.CylinderGeometry(.24, .24, .03, 20).translate(198.05 - OX, H + .55, OY - 20.78), PC(0xc49a6c, .5), NB); addMesh(limb([198.05 - OX, H, OY - 20.78], [198.05 - OX, H + .55, OY - 20.78], .03, .03), MAT.steel, NB);
+  addMesh(limb([198.05 - OX, H + .57, OY - 20.78], [198.05 - OX, H + .9, OY - 20.78], .012, .012), MAT.steel, NB); addMesh(new THREE.CylinderGeometry(.08, .14, .16, 16, 1, true).translate(198.05 - OX, H + .95, OY - 20.78), lightPanelMat, NB, false);
+  // berços
+  const crib = (x, y) => { const g = new THREE.Group(); g.position.copy(W3(x, y, H)); NB.add(g); const wd = PC(0xf5efe6, .55);
+    addMesh(B(.66, .1, 1.22, 0, .45, 0), PC(0xffffff, .9), g);
+    for (const sx of [-1, 1]) { addMesh(B(.04, .05, 1.26, sx * .33, .95, 0), wd, g); addMesh(B(.04, .05, 1.26, sx * .33, .42, 0), wd, g); for (let k = 0; k < 9; k++) addMesh(B(.02, .5, .02, sx * .33, .69, -.56 + k * .14), wd, g); }
+    for (const sz of [-1, 1]) addMesh(B(.7, .95, .05, 0, .48, sz * .62), wd, g);
+    for (const [px, pz] of [[-.33, -.6], [.33, -.6], [-.33, .6], [.33, .6]]) addMesh(B(.05, .45, .05, px, .22, pz), wd, g);
+    addMesh(new THREE.SphereGeometry(.12, 12, 8).scale(1.2, .5, .9).translate(0, .55, -.4), PC(0xcfe8e4, 1), g); };
+  crib(200.75, 20.55); crib(200.75, 21.95);
+  // cômoda/trocador, poltrona extra, plantas, quadros e painéis em tom pastel, luminárias pendentes
+  addMesh(boxP(199.45, 22.25, 200.25, 22.68, H + .02, H + .9), PC(0xf5efe6, .55), NB); addMesh(boxP(199.4, 22.2, 200.3, 22.7, H + .9, H + .96), PC(0xcfe8e4, 1), NB);
+  potPlant(NB, 197.15, 19.15, H, .9); potPlant(NB, 201.0, 19.4, H, .7);
+  panelW(NB, 196.9, 18.92, 200.15, 18.92, H, H + 1.2, 0xdcead2); panelW(NB, 201.2, 19.0, 201.2, 22.65, H, H + 2.8, 0xfde2b8);
+  for (const [x, c] of [[197.6, 0xe8b9a6], [198.6, 0xa8c6b8], [199.6, 0xf2c14e]]) addMesh(seg(x - .3, 18.94, x + .3, 18.94, .02, H + 1.5, H + 2.0), PC(c, .9), NB, false);
+  for (const [x, y] of [[197.9, 20.0], [197.9, 21.6], [200.3, 20.4], [200.3, 22.0]]) { addMesh(limb([x - OX, H + 2.8, OY - y], [x - OX, H + 2.25, OY - y], .006, .006), MAT.black, NB, false); addMesh(new THREE.SphereGeometry(.16, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI).translate(x - OX, H + 2.25, OY - y), PC(0xf6efe3, .9), NB, false); addMesh(new THREE.CircleGeometry(.14, 16).rotateX(Math.PI / 2).translate(x - OX, H + 2.1, OY - y), lightPanelMat, NB, false); }
+  // ---- halls: balcão de check-in kids, plantas, tapete
+  addMesh(boxP(200.35, 17.1, 200.95, 19.1, 0.04, 1.05), PC(0xf2c14e, .55), FUR.L0); addMesh(boxP(200.3, 17.05, 201.0, 19.15, 1.05, 1.1), MAT.white, FUR.L0);
+  { const c = document.createElement('canvas'); c.width = 512; c.height = 96; const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, 512, 96); x.fillStyle = '#1b1c20'; x.font = '800 44px Inter,Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('BRAVE KIDS · CHECK-IN', 256, 50);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(1.9, .36), new THREE.MeshStandardMaterial({map: t, roughness: .6})); m.position.copy(W3(200.34, 18.1, .7)); m.rotation.y = -Math.PI / 2; FUR.L0.add(m); }
+  potPlant(FUR.L0, 197.4, 16.3, 0.04, 1.2); potPlant(FUR.L0, 201.0, 22.3, 0.04, 1.1); potPlant(FUR.L0, 197.4, 22.3, 0.04, 1.0);
+  rug(FUR.L0, 197.6, 19.6, 199.6, 21.6, 0.045, 0xd8cfc2);
+  potPlant(FUR.L1, 197.3, 16.3, H, 1.1); potPlant(FUR.L1, 201.0, 18.3, H, 1.0);
+  addMesh(boxP(197.2, 17.2, 197.6, 18.4, H, H + .45), PC(0xc49a6c, .6), FUR.L1);
+  // ---- auditório principal: vasos grandes nas laterais do palco
+  potPlant(FUR.L1, 182.6, 28.9, H, 1.6); potPlant(FUR.L1, 194.1, 28.9, H, 1.6);
+  // ---- auditório kids: tapete na frente do palco e almofadas
+  rug(FUR.L0, 186.0, 17.9, 191.0, 18.75, 0.06, 0xcfe8e4);
+  for (let k = 0; k < 6; k++) puff(FUR.L0, 186.4 + k * .85, 18.3, 0.06, brights[k % 5], .22);
 }
 
 // bake static meshes to cut draw calls
