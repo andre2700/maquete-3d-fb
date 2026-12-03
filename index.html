@@ -297,29 +297,58 @@ function wallRing(ring, z0, z1, gname, mat) { for (let i = 0; i < ring.length; i
 flag('site', 'grassOut', {walk: true});
 for (const p of S.park) add('site', 'asph', flat(p, HS + 0.012));
 flag('site', 'asph', {walk: true});
-// sidewalk along lot boundary (outside), 3 m
-{ const B = [[153.92, -1.33], [176.62, 3.63], [201.88, 9.14], [208.54, 10.6], [225.67, 14.33], [295.59, 29.75]];
-  for (let i = 0; i < B.length - 1; i++) {
-    const [x0, y0] = B[i], [x1, y1] = B[i + 1]; const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy), nx = dy / L * 3.2, ny = -dx / L * 3.2;
+// sidewalk along lot boundary (outside), 3,2 m + praça dos Voluntários com a rua contornando
+const SU = [0.9773, 0.2120], SV = [0.2120, -0.9773], SO = [176.62, 3.63];
+const sd = (s, d) => [SO[0] + SU[0] * s + SV[0] * d, SO[1] + SU[1] * s + SV[1] * d];
+const smooth = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+const PZ = {s0: -4.5, s1: 1.5, s2: 20.5, s3: 26.5, D: 11.0};
+const bump = s => s < PZ.s1 ? smooth((s - PZ.s0) / (PZ.s1 - PZ.s0)) : smooth((PZ.s3 - s) / (PZ.s3 - PZ.s2));
+const shiftS = s => (PZ.D - 3.2) * bump(s);
+{ const BL = [[153.92, -1.33], [176.62, 3.63], [201.88, 9.14], [208.54, 10.6], [225.67, 14.33], [295.59, 29.75]];
+  for (let i = 0; i < BL.length - 1; i++) {
+    const [x0, y0] = BL[i], [x1, y1] = BL[i + 1]; const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy), nx = dy / L * 3.2, ny = -dx / L * 3.2;
     add('site', 'conc', prism([[[x0, y0], [x1, y1], [x1 + nx, y1 + ny], [x0 + nx, y0 + ny]]], HS - 0.2, H));
   }
-  // parking stall lines + cars
-  const ux = 0.9773, uy = 0.2120, vx = 0.2120, vy = -0.9773; // along street / away from lot
+  // praça (calçadão) em volta dos Voluntários
+  const edge = []; for (let s = PZ.s0; s <= PZ.s3 + 1e-6; s += 0.5) edge.push(sd(s, 3.2 + shiftS(s)));
+  const outer = [...edge, sd(PZ.s3, 0), sd(PZ.s0, 0)];
+  add('site', 'conc', prism([outer], HS - 0.2, H));
+  const hole = [[183.97, -1.04], [192.47, -1.04], [192.47, 6.95], [190.97, 6.95], [190.97, 4.84], [183.97, 4.84]];
+  add('site', 'plaza', flat([outer, hole], H + 0.006)); flag('site', 'plaza', {walk: true});
+  MAT.plaza = M({map: tex(512, 512, (x, w) => { x.fillStyle = '#d8d0c2'; x.fillRect(0, 0, w, w); for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { x.fillStyle = `hsl(${rnd(30, 40)},${rnd(10, 18)}%,${rnd(74, 82)}%)`; x.fillRect(j * 256 + (i % 2) * 128 + 2, i * 128 + 2, 252, 124); } noise(x, w, w, 10); }, 2.4), roughness: .7});
+  // faixa amarela de embarque/desembarque no meio-fio
+  for (let s = PZ.s1 + .5; s < PZ.s2 - .5; s += 1) { const a = sd(s, 3.2 + shiftS(s) + .2), b = sd(s + .8, 3.2 + shiftS(s + .8) + .2); add('site', 'yellow', seg(a[0], a[1], b[0], b[1], 0.12, HS + 0.012, HS + 0.024)); }
+  MAT.yellow = M({color: 0xf2c230, roughness: .6});
+  // faixa de pedestres atravessando a via até o estacionamento
+  for (let d = 11.3; d < 17.8; d += 1.0) { const a = sd(10.2, d), b = sd(12.8, d); add('site', 'lineW', seg(a[0], a[1], b[0], b[1], 0.5, HS + 0.012, HS + 0.024)); }
+  // canteiros elevados com árvores, bancos, balizadores, totem, bicicletário
+  const planter = (s0, s1, d0, d1) => { const c = [sd(s0, d0), sd(s1, d0), sd(s1, d1), sd(s0, d1)]; add('site', 'stone', prism([c], H, H + 0.45)); add('site', 'platTop', flat([c.map(([x, y]) => [x, y])], H + 0.42)); };
+  planter(1.6, 5.0, 4.4, 9.6); planter(7.0, 10.0, 9.4, 10.4); planter(13.0, 16.6, 9.4, 10.4); planter(20.5, 23.5, 3.6, 5.6);
+  window.__plazaTrees = [[3.3, 5.6], [3.3, 8.4], [8.5, 9.9], [14.8, 9.9], [22, 4.6]].map(([s, d]) => sd(s, d));
+  window.__plazaShrubs = [[2.2, 7.0], [4.4, 7.0], [7.6, 9.9], [9.4, 9.9], [13.6, 9.9], [16.0, 9.9], [21.1, 4.6], [22.9, 4.6]].map(([s, d]) => sd(s, d));
+  const benchG = mergeParts([B(1.8, .06, .5, 0, .45, 0), B(.12, .42, .42, -.7, .21, 0), B(.12, .42, .42, .7, .21, 0), B(1.8, .4, .05, 0, .7, -.24, -0.1)]);
+  window.__plazaBenches = [[11.5, 9.6, 0], [17.5, 9.4, 0], [0.4, 7.0, Math.PI / 2]].map(([s, d, r]) => [...sd(s, d), r]);
+  for (let s = PZ.s0 + 1; s < PZ.s3 - 1; s += 1.6) { if (s > 9.6 && s < 13.4) continue; const p = sd(s, 3.2 + shiftS(s) - .35); add('site', 'steel', limb([p[0] - OX, H, OY - p[1]], [p[0] - OX, H + .9, OY - p[1]], .06, .05)); }
+  const tot = sd(19.0, 6.4); add('site', 'accent', boxP(tot[0] - .35, tot[1] - .15, tot[0] + .35, tot[1] + .15, H, H + 2.8));
+  window.__totem = tot;
+  for (let k = 0; k < 4; k++) { const p = sd(24.6 + k * .6, 7.2); add('site', 'steel', new THREE.TorusGeometry(.38, .025, 6, 16, Math.PI).rotateY(yawOf(Math.atan2(SV[1], SV[0]))).translate(p[0] - OX, H, OY - p[1])); }
+  window.__benchG = benchG;
+  // vagas e carros: as fileiras se afastam suavemente para contornar a praça
   const parkPoly = S.park[0][0];
   const inside = (x, y, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
-  const o0 = [176.62, 3.63];
   const rows = [[3.2 + 7.0, 3.2 + 12.0], [3.2 + 12.0, 3.2 + 17.0]];
   const cars = [];
-  for (const [a, b] of rows) for (let s = -18; s < 112; s += 2.5) {
-    const px = o0[0] + ux * s, py = o0[1] + uy * s;
-    const p1 = [px + vx * a, py + vy * a], p2 = [px + vx * b, py + vy * b];
+  for (const [a0, b0] of rows) for (let s = -18; s < 112; s += 2.5) {
+    if (s > 9.2 && s < 13.6) continue; // faixa de pedestres
+    const sh = shiftS(s + 1.25), a = a0 + sh, b = b0 + sh;
+    const p1 = sd(s, a), p2 = sd(s, b);
     if (!inside(...p1, parkPoly) || !inside(...p2, parkPoly)) continue;
     add('site', 'lineW', seg(p1[0], p1[1], p2[0], p2[1], 0.1, HS + 0.012, HS + 0.022));
-    const cx = px + ux * 1.25 + vx * (a + b) / 2, cy = py + uy * 1.25 + vy * (a + b) / 2;
-    if (inside(cx + ux * 1.3, cy + uy * 1.3, parkPoly) && Math.random() < 0.62) cars.push([cx, cy, Math.atan2(vy, vx) + (Math.random() < .5 ? 0 : Math.PI)]);
+    const c = sd(s + 1.25, (a + b) / 2);
+    if (inside(...sd(s + 2.5, (a + b) / 2), parkPoly) && !(s + 2.5 > 9.2 && s + 2.5 < 13.6) && Math.random() < 0.62) cars.push([c[0], c[1], Math.atan2(SV[1], SV[0]) + (Math.random() < .5 ? 0 : Math.PI)]);
   }
-  // center line of street lane in front
-  for (let s = -20; s < 115; s += 4) { const a = 3.2 + 3.5; const px = o0[0] + ux * s + vx * a, py = o0[1] + uy * s + vy * a; if (inside(px, py, parkPoly)) add('site', 'lineW', seg(px, py, px + ux * 2, py + uy * 2, 0.12, HS + 0.012, HS + 0.022)); }
+  // eixo da via, contornando a praça
+  for (let s = -20; s < 115; s += 4) { if (s + 2 > 9.4 && s < 13.6) continue; const p = sd(s, 6.7 + shiftS(s)), q = sd(s + 2, 6.7 + shiftS(s + 2)); if (inside(...p, parkPoly)) add('site', 'lineW', seg(p[0], p[1], q[0], q[1], 0.12, HS + 0.012, HS + 0.022)); }
   window.__cars = cars;
 }
 flag('site', 'conc', {walk: true});
@@ -464,6 +493,11 @@ add('L1', 'tile', flat(rect(183.97, -1.04, 192.47, 4.84), H + 0.003));
 
 MAT.concCol = M({color: 0xb9b6b0, roughness: .8}); flag('L1', 'concCol', {collide: true});
 add('roof', 'roof', boxP(184.2, -0.8, 190.75, 4.6, H + 3.2, H + 3.45));
+for (let x = 184.6; x < 190.4; x += 0.28) add('L1', 'woodDark', boxP(x, -0.7, x + 0.06, -0.58, H + 0.15, H + 3.15));
+for (let y = -0.4; y < 4.3; y += 0.28) add('L1', 'woodDark', boxP(184.32, y, 184.44, y + 0.06, H + 0.15, H + 3.15));
+for (let y = -0.9; y < 4.8; y += 0.4) add('L1', 'woodDark', boxP(190.5, y, 192.45, y + 0.08, H + 2.95, H + 3.1));
+for (const [x, y] of [[192.3, -0.9], [192.3, 4.7]]) add('L1', 'steel', boxP(x - .06, y - .06, x + .06, y + .06, H, H + 3.1));
+add('L1', 'steel', boxP(192.25, -0.95, 192.37, 4.78, H + 2.95, H + 3.12));
 
 // guard rail at stair void top
 add('L1', 'rail', seg(200.01, 15.95, 201.21, 15.95, 0.03, H, H + 1.1));
@@ -749,6 +783,13 @@ for (let i = 0; i < 26; i++) { const x = rnd(177.5, 200.8), yt = 4.2 + (x - 176.
 for (let i = 0; i < 18; i++) { const x = rnd(209.5, 224.5), t = (x - 208.54) / 17.06; const yt = 10.67 + t * 3.73, yb = x > 218.3 ? 18.7 : 15.86 + (x - 208.51) * 0.2177; const y = rnd(yt + .5, yb - .4); shrub(x, y, H * (yb - y) / (yb - yt) - 0.05, .45); }
 for (let x = 192; x < 224; x += 1.6) if (!(x > 201.5 && x < 209) && !(x > 213.5 && x < 220.5)) shrub(x, 37.9, HP, .45);
 for (let y = 46; y < 72; y += 1.7) shrub(177.6, y, HP, .5);
+for (const [x, y] of window.__plazaTrees) tree(x, y, H + 0.42, .75);
+for (const [x, y] of window.__plazaShrubs) shrub(x, y, H + 0.42, .45);
+for (const [x, y, r] of window.__plazaBenches) { const m = addMesh(window.__benchG, MAT.wood, G('site')); m.position.copy(W3(x, y, H + 0.006)); m.rotation.y = yawOf(Math.atan2(SV[1], SV[0])) + r + Math.PI; }
+{ const c = document.createElement('canvas'); c.width = 128; c.height = 512; const x = c.getContext('2d'); x.fillStyle = '#16171b'; x.fillRect(0, 0, 128, 512); x.save(); x.translate(64, 256); x.rotate(-Math.PI / 2); x.fillStyle = '#fff'; x.font = '800 52px Inter,Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('FAMÍLIA', -60, -14); x.fillStyle = '#f5c242'; x.fillText('BRAVE', 120, -14); x.restore();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const mt = new THREE.MeshStandardMaterial({map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .2});
+  for (const sg of [1, -1]) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(.66, 2.6), mt); const [tx, ty] = window.__totem; pl.position.copy(W3(tx + SV[0] * .16 * sg, ty + SV[1] * .16 * sg, H + 1.4)); pl.rotation.y = yawOf(Math.atan2(SV[1] * sg, SV[0] * sg)); G('site').add(pl); }
+  window.__totemMat = mt; }
 // street & garden lamps (light pools at night)
 const lampMat = new THREE.MeshStandardMaterial({color: 0xfff2d6, emissive: 0xffe2b0, emissiveIntensity: 0});
 const poolTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,214,150,.9)'); g.addColorStop(.45, 'rgba(255,200,130,.35)'); g.addColorStop(1, 'rgba(255,190,120,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
@@ -758,7 +799,8 @@ function lamp(x, y, h0, ht = 6, r = 7) { const g = new THREE.Group(); g.position
   addMesh(limb([0, 0, 0], [0, ht, 0], .07, .05), MAT.steel, g); addMesh(B(.5, .1, .25, .2, ht, 0), MAT.steel, g); addMesh(B(.42, .03, .2, .2, ht - .06, 0), lampMat, g, false);
   const pl = new THREE.Mesh(new THREE.PlaneGeometry(r, r).rotateX(-Math.PI / 2), poolMat); pl.position.copy(W3(x, y, h0 + .05)); pl.renderOrder = 2; pools.add(pl); }
 for (let s = -10; s < 108; s += 12) { const x = 176.62 + .9773 * s + .212 * 2.6, y = 3.63 + .212 * s - .9773 * 2.6; if (Math.abs(x - 191.7) < 2) continue; lamp(x, y, H); }
-for (let s = -6; s < 104; s += 16) { const x = 176.62 + .9773 * s + .212 * 15.2, y = 3.63 + .212 * s - .9773 * 15.2; lamp(x, y, HS + 0.012, 8, 11); }
+for (const [px, py] of [sd(0.4, 5.2), sd(19.0, 9.6)]) lamp(px, py, H, 4.2, 7);
+for (let s = -6; s < 104; s += 16) { const [x, y] = sd(s, 15.2 + shiftS(s)); lamp(x, y, HS + 0.012, 8, 11); }
 for (const [x, y] of [[180, 50], [196, 50], [183, 60], [198, 64], [205, 66], [192, 74]]) lamp(x, y, HP, 3.5, 6);
 for (const [x, y] of [[207.6, 22], [207.6, 30], [202.3, 26]]) lamp(x, y, 0.03, 3.2, 5);
 // gazebo (octagon) on the plateau
@@ -892,7 +934,7 @@ const actors = [];
 const ZONES = {
   court: {r: [209.6, 22.5, 224.6, 35.4], h: 0.03}, pass: {r: [202.4, 16.5, 207.8, 35.6], h: 0.03},
   hall0: {r: [197.5, 16.2, 200.9, 22.2], h: 0.04}, hall1: {r: [197.4, 16.3, 200.8, 18.4], h: H},
-  side: {line: [[179, 2.2], [222.5, 11.6]], h: H}, bridge: {line: [[191.72, 9.6], [191.72, 4.4]], h: H},
+  side: {line: [sd(-3, 1.8), sd(4.5, 1.8)], h: H}, side2: {line: [sd(21, 1.8), sd(46, 1.8)], h: H}, plz: {line: [sd(6.5, 9.0), sd(17.8, 9.0)], h: H + 0.006}, bridge: {line: [[191.72, 9.6], [191.72, 4.4]], h: H},
   plat: {r: [180, 46, 199, 60], h: HP}, front: {r: [183.5, 25.9, 193.3, 26.5], h: H},
 };
 function zonePt(z) { if (z.line) { const t = Math.random(); return [z.line[0][0] + (z.line[1][0] - z.line[0][0]) * t, z.line[0][1] + (z.line[1][1] - z.line[0][1]) * t]; } return [rnd(z.r[0], z.r[2]), rnd(z.r[1], z.r[3])]; }
@@ -907,11 +949,11 @@ let scenario = 'dia';
 function setScenario(s) {
   scenario = s; clearActors(); setCrowd(s);
   const W = (zn, n) => { for (let i = 0; i < n; i++) spawnWalker(zn); };
-  if (s === 'dia') { W('court', 12); W('pass', 4); W('hall0', 3); W('hall1', 2); W('side', 6); W('bridge', 2); W('plat', 5); W('front', 0);
+  if (s === 'dia') { W('court', 12); W('pass', 4); W('hall0', 3); W('hall1', 2); W('side', 2); W('side2', 3); W('plz', 2); W('bridge', 2); W('plat', 5); W('front', 0);
     // ensaio: band rehearsal small
     spawnStatic(185.9 + .45, 28.2, H + 0.6, Math.PI / 2 + .9, {band: 'keys'}); spawnStatic(190.8, 28.9, H + 0.6, -Math.PI / 2 - .6, {band: 'gtr'});
   } else {
-    W('court', 6); W('pass', 3); W('hall0', 2); W('hall1', 2); W('side', 3); W('bridge', 1);
+    W('court', 6); W('pass', 3); W('hall0', 2); W('hall1', 2); W('side2', 2); W('plz', 2); W('bridge', 1);
     if (s === 'louvor') {
       spawnStatic(188.35, 29.35, H + 0.9, -Math.PI / 2, {band: 'drum', sit: true});
       spawnStatic(186.4, 28.25, H + 0.6, -Math.PI / 2 + .25, {band: 'keys'});
@@ -994,7 +1036,7 @@ function setTOD(t) {
   scene.fog.color.setHex(cfg.fog);
   for (const l of roomLights) l.intensity = l.userData.i * cfg.night;
   lightPanelMat.emissiveIntensity = .5 + cfg.night * 2.2;
-  window.__sign.material.emissiveIntensity = .15 + cfg.night * 1.2; window.__coffeeSign.material.emissiveIntensity = .25 + cfg.night * 1.5;
+  window.__sign.material.emissiveIntensity = .15 + cfg.night * 1.2; window.__totemMat.emissiveIntensity = .2 + cfg.night * 1.4; window.__coffeeSign.material.emissiveIntensity = .25 + cfg.night * 1.5;
   ledMat.emissiveIntensity = 1.0 + cfg.night * .4;
   lampMat.emissiveIntensity = cfg.night * 3; poolMat.opacity = cfg.night * .55; pools.visible = cfg.night > 0;
   const ef = {dia: 1, tarde: .55, noite: .1}[t];
