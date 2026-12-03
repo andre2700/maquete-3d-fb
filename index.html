@@ -214,7 +214,7 @@ const T = {
 const M = (o) => new THREE.MeshStandardMaterial(Object.assign({roughness: .85, metalness: 0, envMapIntensity: .6}, o));
 const MAT = {
   plaster: M({map: T.plaster, color: 0xffffff}),
-  plasterUp: M({map: T.concw, color: 0xffffff, roughness: .9}),
+  plasterUp: M({map: T.plaster, color: 0xffffff, roughness: .9}),
   accent: M({color: 0x2b2c31, roughness: .6}),
   tile: M({map: T.tile, roughness: .35, envMapIntensity: .9}),
   carpet: M({map: T.carpet, roughness: .32, envMapIntensity: .9}),
@@ -368,7 +368,8 @@ flag('site', 'conc', {walk: true});
 // lot ground
 for (const p of S.lotg) add('site', 'grass', flat(p, 0.006)); flag('site', 'grass', {walk: true});
 // plateau (raised garden)
-for (const p of S.plat) { add('site', 'platTop', flat(p, HP + 0.03)); for (const ring of p) wallRing(ring, HP, 0.0, 'site', 'stone'); }
+for (const p of S.plat) { add('site', 'platTop', flat(p, HP + 0.03)); for (const ring of p) wallRing(ring, HP, 0.0, 'site', 'wallWhite'); }
+MAT.wallWhite = M({map: T.plaster, color: 0xf4f3ef, roughness: .85});
 MAT.platTop = M({map: T.grass, roughness: 1});
 flag('site', 'stone', {collide: true, walk: true}); flag('site', 'platTop', {walk: true});
 // courtyard concrete + passage pavers
@@ -409,13 +410,13 @@ for (const [x, y] of [[201.88, 9.2], [208.54, 10.67]]) add('site', 'accent', box
   for (let i = 0; i < xs.length; i++) { const x1 = xs[i], x0 = i < xs.length - 1 ? xs[i + 1] : 189.17; add('site', 'conc', boxP(i < xs.length - 1 ? x0 : 187.17, 34.11, x1, 36.61, HP, -0.15 * (i + 1))); }
   const ys = [36.61, 37.31, 38.01, 38.71, 39.41, 40.11];
   for (let i = 0; i < ys.length; i++) add('site', 'conc', boxP(189.17, ys[i], 191.01, i < ys.length - 1 ? ys[i + 1] : 40.4, HP, -2.1 - 0.15 * (i + 1)));
-  add('site', 'stone', boxP(187.17, 33.96, 200.11, 34.11, HP, 0.0));
-  add('site', 'stone', boxP(191.01, 36.61, 200.11, 36.76, HP, -0.15));
+  add('site', 'wallWhite', boxP(187.17, 33.96, 200.11, 34.11, HP, 0.0));
+  add('site', 'wallWhite', boxP(191.01, 36.61, 200.11, 36.76, HP, -0.15));
   // ramp
   const r = new THREE.BufferGeometry(); const a = W3(187.17, 34.11, -2.1), b = W3(189.17, 34.11, -2.1), c = W3(189.17, 44.11, HP), d = W3(187.17, 44.11, HP);
   r.setAttribute('position', new THREE.Float32BufferAttribute([a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, a.x, a.y, a.z, c.x, c.y, c.z, d.x, d.y, d.z], 3)); r.computeVertexNormals();
   add('site', 'conc', r);
-  add('site', 'stone', boxP(187.17, 34.11, 189.17, 44.11, HP, -2.92));
+  add('site', 'wallWhite', boxP(187.17, 34.11, 189.17, 44.11, HP, -2.92));
   // handrails (glass) along steps
   handrail([[187.17, 34.04, 0], [200.11, 34.04, 0]], 'site'); handrail([[179.0, 31.96, 0], [187.17, 31.96, 0], [187.17, 34.04, 0]], 'site');
   handrail([[187.3, 34.25, -2.1], [187.3, 44.0, HP]], 'site'); handrail([[189.25, 36.7, -2.1], [189.25, 40.1, HP]], 'site'); handrail([[190.92, 36.75, -2.1], [190.92, 40.1, HP]], 'site');
@@ -473,13 +474,17 @@ MAT.elev = M({color: 0xbfc3c8, metalness: .8, roughness: .3}); flag('L0', 'elev'
 
 // ---------- building : superior ----------
 const AX0 = 180.1, AX1 = 196.6, AY0 = 11.3, AY1 = 29.65, AR = H + 3.6, AHW = (AX1 - AX0) / 2, ATAN = (ROOF1 + 0.7 - AR) / AHW, ACX = (AX0 + AX1) / 2;
-const audZ = (x, y) => AR + ATAN * Math.max(0, Math.min(x - AX0, AX1 - x, y - AY0, AY1 - y));
-const AWALL = AR + 0.05, lowZone = (x, y) => (x < 180.3 && y > 11 && y < 30.6) || (y > 29.4 && x < 196.55) || (y < 11.6 && y > 10.6 && x < 189.0);
-for (const p of L1.perHi) add('L1', 'plasterUp', prism(p, H, ROOF1 + 0.8));
+const HTOP = AR + 0.1, HRF = AR - 0.02;
+// três águas-mestras paralelas (3 oitões na frente e nos fundos, como nas fotos do local); vales sobre os pilares x=185,6 e x=191,1
+const GW = (AX1 - AX0) / 3, GH = GW / 2, GT = Math.tan(40 * Math.PI / 180), GRISE = GH * GT;
+const gIdx = x => Math.max(0, Math.min(2, Math.floor((x - AX0) / GW))), gCx = x => AX0 + GH + GW * gIdx(x);
+const audZ = (x, y) => AR + GT * (GH - Math.abs(x - gCx(x)));
+const AWALL = AR - 0.12, lowZone = (x, y) => (x < 180.3 && y > 11 && y < 30.6) || (y > 29.4 && x < 196.55) || (y < 11.6 && y > 10.6 && x < 189.0);
+for (const p of L1.perHi) add('L1', 'plasterUp', prism(p, H, HTOP));
 for (const p of L1.perLow) add('L1', 'plasterUp', prism(p, H, AWALL));
 for (const p of L1.inn) add('L1', 'plaster', prism(p, H, H + 3.0));
 for (const p of L1.cols) { const xs = p[0].map(q => q[0]), ys = p[0].map(q => q[1]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-  if (cx > AX0 && cx < AX1 && cy > AY0 && cy < AY1 + 0.3) add('L1', 'woodCol', prism(p, H, AR)); else add('L1', 'plaster', prism(p, H, ROOF1)); }
+  if (cx > AX0 && cx < AX1 && cy > AY0 && cy < AY1 + 0.3) add('L1', 'woodCol', prism(p, H, AR)); else add('L1', 'plaster', prism(p, H, HTOP)); }
 // pilares de madeira junto às paredes (entre janelas), como no local
 for (const y of [19.25, 22.27, 25.2, 28.5]) add('L1', 'woodCol', boxP(180.12, y - .14, 180.4, y + .14, H, AR));
 for (const y of [18.6, 21.5, 24.4, 28.3]) add('L1', 'woodCol', boxP(196.3, y - .14, 196.58, y + .14, H, AR));
@@ -500,83 +505,107 @@ MAT.ceilBlock = M({color: 0xe9e6e0});
   flag('L1', 'stage', {walk: true, collide: true});
   for (let i = 0; i < 3; i++) add('L1', 'stage', boxP(183.2 - 0.32 * (i + 1), 27.6, 183.2 - 0.32 * i, 28.8, H, H + 0.2 * (3 - i)));
 }
-function beamR(a, b, zf) { const A3 = W3(a[0], a[1], zf(a[0], a[1]) + .04), B3 = W3(b[0], b[1], zf(b[0], b[1]) + .04), L = A3.distanceTo(B3); const g = new THREE.BoxGeometry(.18, .06, L); const o = new THREE.Object3D(); o.position.copy(A3).add(B3).multiplyScalar(.5); o.lookAt(B3); o.updateMatrix(); return g.applyMatrix4(o.matrix); }
-// roof: auditório com telhado de 4 águas e madeira aparente (referência: foto do local); hall com laje plana
-const HALL = [[196.6, 10.0], [196.76, 10.0], [196.76, 11.2], [201.5, 11.2], [201.5, 22.72], [199.2, 22.72], [199.2, 29.79], [196.6, 29.79]];
-const PORCH = [[189.09, 10.0], [196.6, 10.0], [196.6, 11.3], [189.09, 11.3]];
-add('roof', 'roof', prism([HALL], ROOF1 - 0.3, ROOF1)); add('roof', 'roof', prism([PORCH], ROOF1 - 0.3, ROOF1)); flag('roof', 'roof', {cast: false});
-add('ceilUp', 'ceilDark', flatDown([HALL, VOID], ROOF1 - 0.305)); add('ceilUp', 'ceilDark', flatDown([PORCH], ROOF1 - 0.305)); flag('ceilUp', 'ceilDark', {cast: false});
-{ const yP = AY0 + AHW, yQ = AY1 - AHW, A = [AX0, AY0], Bc = [AX1, AY0], Cc = [AX1, AY1], Dc = [AX0, AY1], P = [ACX, yP], Q = [ACX, yQ];
-  const slope = (pts, off, down, uvf) => {
-    const V = pts.map(([x, y]) => W3(x, y, audZ(x, y) + off)), pos = [], uv = [];
-    for (let i = 1; i < pts.length - 1; i++) { let tri = [0, i, i + 1]; const a = V[0], b = V[i], c = V[i + 1]; const ny = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a)).y; if ((ny < 0) !== down) tri = [0, i + 1, i];
-      for (const k of tri) { pos.push(V[k].x, V[k].y, V[k].z); uv.push(...uvf(...pts[k])); } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); return g; };
-  const faces = [[[A, Dc, Q, P], (x, y) => [y, x - AX0]], [[Bc, P, Q, Cc], (x, y) => [y, AX1 - x]], [[A, P, Bc], (x, y) => [x, y - AY0]], [[Dc, Cc, Q], (x, y) => [x, AY1 - y]]];
-  for (const [pts, uvf] of faces) add('ceilUp', 'audPlank', slope(pts, 0, true, uvf));
-  { // telha metálica com beiral de 0,7 m (oeste, sul, norte); a leste encosta no volume mais alto do hall
-    const OV = 0.7, ex0 = AX0 - OV - 0.16, ey0 = AY0 - OV - 0.1, ey1 = AY1 + OV + 0.14, ex1 = AX1 + OV + 0.16, XC = 196.68, hw = (ex1 - ex0) / 2;
-    const zE = (x, y) => AR + 0.16 - ATAN * (AX0 - ex0) + ATAN * Math.max(0, Math.min(x - ex0, ex1 - x, y - ey0, ey1 - y));
-    const ecx = (ex0 + ex1) / 2, eP = [ecx, ey0 + hw], eQ = [ecx, ey1 - hw];
-    const clip = pts => { const out = []; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length], ia = a[0] <= XC, ib = b[0] <= XC; if (ia) out.push(a); if (ia !== ib) { const t = (XC - a[0]) / (b[0] - a[0]); out.push([XC, a[1] + (b[1] - a[1]) * t]); } } return out; };
-    const skin = (pts, uvf) => { const V = pts.map(([x, y]) => W3(x, y, zE(x, y))), pos = [], uv = [];
-      for (let i = 1; i < V.length - 1; i++) { let tri = [0, i, i + 1]; const ny = new THREE.Vector3().subVectors(V[i], V[0]).cross(new THREE.Vector3().subVectors(V[i + 1], V[0])).y; if (ny < 0) tri = [0, i + 1, i]; for (const k of tri) { pos.push(V[k].x, V[k].y, V[k].z); uv.push(...uvf(...pts[k])); } }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); return g; };
-    const eA = [ex0, ey0], eB = [ex1, ey0], eC = [ex1, ey1], eD = [ex0, ey1];
-    for (const [pts, uvf] of [[[eA, eD, eQ, eP], (x, y) => [y, x]], [[eB, eP, eQ, eC], (x, y) => [y, x]], [[eA, eP, eB], (x, y) => [x, y]], [[eD, eC, eQ], (x, y) => [x, y]]]) { const c = clip(pts); if (c.length >= 3) add('roof', 'roofSeam', skin(c, uvf)); }
-    const ze = zE(ex0, ey0 + 3);
-    add('roof', 'coping', boxP(ex0 - .04, ey0 - .04, ex0 + .02, ey1 + .04, ze - .22, ze + .03)); add('roof', 'coping', boxP(ex0 - .04, ey0 - .04, XC, ey0 + .02, ze - .22, ze + .03)); add('roof', 'coping', boxP(ex0 - .04, ey1 - .02, XC, ey1 + .04, ze - .22, ze + .03));
-    for (const [c, r] of [[eA, eP], [eD, eQ]]) add('roof', 'coping', beamR(c, r, zE)); add('roof', 'coping', beamR(eP, eQ, zE));
-    for (const [c, r] of [[eB, eP], [eC, eQ]]) { const t = (XC - c[0]) / (r[0] - c[0]); add('roof', 'coping', beamR([XC, c[1] + (r[1] - c[1]) * t], r, zE)); }
-  }
-  T.plank = tex(512, 512, (x, w, h) => { const n = 9; for (let i = 0; i < n; i++) { const c = rnd(-10, 10); x.fillStyle = `rgb(${92 + c},${58 + c * .7},${38 + c * .5})`; x.fillRect(i * w / n, 0, w / n, h); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(i * w / n, 0, 2, h); for (let k = 0; k < 14; k++) { x.fillStyle = `rgba(30,15,5,${rnd(.04, .12)})`; x.fillRect(i * w / n + rnd(4, w / n - 4), 0, 1.5, h); } } }, 1.4);
-  T.seam = tex(256, 64, (x, w, h) => { x.fillStyle = '#4c5056'; x.fillRect(0, 0, w, h); for (let i = 0; i < 4; i++) { x.fillStyle = '#6a6e75'; x.fillRect(i * w / 4, 0, 5, h); } }, 1.6);
-  MAT.audPlank = M({map: T.plank, roughness: .7}); MAT.roofSeam = M({map: T.seam, roughness: .45, metalness: .35, side: THREE.DoubleSide});
-  flag('ceilUp', 'audPlank', {cast: false}); flag('roof', 'roofSeam', {cast: false});
-  // estrutura aparente: viga de borda, espigões, cumeeira, caibros, tesouras sobre os pilares
-  const beam3 = (a, b, w, hh) => { const Av = W3(...a), Bv = W3(...b), L = Av.distanceTo(Bv); const g = new THREE.BoxGeometry(w, hh, L); const o = new THREE.Object3D(); o.position.copy(Av).add(Bv).multiplyScalar(.5); o.lookAt(Bv); o.updateMatrix(); return g.applyMatrix4(o.matrix); };
-  const onR = (x, y, d) => [x, y, audZ(x, y) - d];
-  const bm = (g) => add('ceilUp', 'beamWood', g);
+// ---------- coberturas (referência: fotos do local) ----------
+const beam3 = (a, b, w, hh) => { const Av = W3(...a), Bv = W3(...b), L = Av.distanceTo(Bv); const g = new THREE.BoxGeometry(w, hh, L); const o = new THREE.Object3D(); o.position.copy(Av).add(Bv).multiplyScalar(.5); o.lookAt(Bv); o.updateMatrix(); return g.applyMatrix4(o.matrix); };
+function quad3(P, down, uvf) { // P: 4 pontos [x,y,z] (planta + cota), face para baixo ou para cima
+  const V = P.map(p => W3(...p)), pos = [], uv = [];
+  for (const tri of [[0, 1, 2], [0, 2, 3]]) { let t = tri; const ny = new THREE.Vector3().subVectors(V[t[1]], V[t[0]]).cross(new THREE.Vector3().subVectors(V[t[2]], V[t[0]])).y; if ((ny < 0) !== down) t = [t[0], t[2], t[1]]; for (const k of t) { pos.push(V[k].x, V[k].y, V[k].z); uv.push(...uvf(P[k])); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); return g; }
+// planos das águas do auditório entre x0..x1 / y0..y1, quebrados nas cumeeiras e vales
+function audSlopes(x0, x1, y0, y1, off, down, grp, mat) {
+  const br = [x0]; for (let k = 0; k <= 6; k++) { const b = AX0 + k * GH; if (b > x0 + 1e-6 && b < x1 - 1e-6) br.push(b); } br.push(x1);
+  for (let i = 0; i < br.length - 1; i++) { const a = br[i], b = br[i + 1], za = audZ(a) + off, zb = audZ(b) + off, uvf = p => [p[1], Math.abs(p[0] - gCx((a + b) / 2)) * 1.3];
+    add(grp, mat, quad3([[a, y0, za], [b, y0, zb], [b, y1, zb], [a, y1, za]], down, uvf)); } }
+const AOV = 0.6, AYS = AY0 - AOV, AYN = 31.6 + 0.35, AXW = AX0 - AOV, TOFF = 0.18; // beirais; ao norte a cobertura avança sobre a varanda
+T.plank = tex(512, 512, (x, w, h) => { const n = 9; for (let i = 0; i < n; i++) { const c = rnd(-10, 10); x.fillStyle = `rgb(${92 + c},${58 + c * .7},${38 + c * .5})`; x.fillRect(i * w / n, 0, w / n, h); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(i * w / n, 0, 2, h); for (let k = 0; k < 14; k++) { x.fillStyle = `rgba(30,15,5,${rnd(.04, .12)})`; x.fillRect(i * w / n + rnd(4, w / n - 4), 0, 1.5, h); } } }, 1.4);
+T.tile = tex(256, 256, (x, w, h) => { const rows = 8, cols = 6; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const v = rnd(-14, 14), off = (r % 2) * w / cols / 2; const X = c * w / cols + off, Y = r * h / rows;
+    const g = x.createLinearGradient(X, 0, X + w / cols, 0); g.addColorStop(0, `rgb(${92 + v},${54 + v * .6},${38 + v * .5})`); g.addColorStop(.5, `rgb(${128 + v},${78 + v * .6},${54 + v * .5})`); g.addColorStop(1, `rgb(${84 + v},${48 + v * .6},${34 + v * .5})`);
+    x.fillStyle = g; x.fillRect(X, Y, w / cols, h / rows); x.fillRect(X - w, Y, w / cols, h / rows); x.fillStyle = 'rgba(20,10,5,.45)'; x.fillRect(0, Y + h / rows - 3, w, 3); }
+  noise(x, w, h, 10); }, 1.6, 1.4);
+MAT.audPlank = M({map: T.plank, roughness: .7}); MAT.roofTile = M({map: T.tile, roughness: .8, side: THREE.DoubleSide}); MAT.timber = M({map: T.wood, color: 0x3a2618, roughness: .6}); MAT.braceWood = M({map: T.wood, color: 0xb3642e, roughness: .55});
+MAT.beamWood = M({map: T.wood, color: 0x5c3d28, roughness: .55});
+// auditório: telhas, forro de madeira interno, beirais com forro de madeira
+audSlopes(AXW, AX1, AYS, AYN, TOFF, false, 'roof', 'roofTile');
+audSlopes(AX0, AX1, AY0, AY1, 0, true, 'ceilUp', 'audPlank');
+audSlopes(AXW, AX1, AY1, AYN, 0.02, true, 'roof', 'audPlank'); audSlopes(AXW, AX1, AYS, AY0, 0.02, true, 'roof', 'audPlank'); audSlopes(AXW, AX0, AY0, AY1, 0.02, true, 'roof', 'audPlank');
+flag('ceilUp', 'audPlank', {cast: false}); flag('roof', 'roofTile', {cast: false}); flag('roof', 'audPlank', {cast: false});
+// testeiras e cumeeiras
+for (let k = 0; k < 3; k++) { const xa = k === 0 ? AXW : AX0 + k * GW, xc = AX0 + GH + k * GW, xb = AX0 + (k + 1) * GW;
+  for (const y of [AYS, AYN]) { add('roof', 'timber', beam3([xa, y, audZ(xa) + TOFF + .02], [xc, y, audZ(xc) + TOFF + .02], .07, .32)); add('roof', 'timber', beam3([xc, y, audZ(xc) + TOFF + .02], [xb, y, audZ(xb) + TOFF + .02], .07, .32)); }
+  add('roof', 'roofTile', beam3([xc, AYS, audZ(xc) + TOFF + .06], [xc, AYN, audZ(xc) + TOFF + .06], .32, .14)); }
+add('roof', 'timber', boxP(AXW - .05, AYS, AXW + .02, AYN, audZ(AXW) + TOFF - .3, audZ(AXW) + TOFF + .02));
+// oitões: face interna (fecha o forro) e face externa com mão-francesa de madeira aparente
+const gable = (y0, y1, base, grp, mat) => { for (let k = 0; k < 3; k++) { const xa = AX0 + k * GW, xb = xa + GW, xc = xa + GH;
+  add(grp, mat, prism([[[xa, y0], [xb, y0], [xb, y1], [xa, y1]]], base, AR)); const sh = new THREE.Shape([new THREE.Vector2(xa - OX, AR), new THREE.Vector2(xb - OX, AR), new THREE.Vector2(xc - OX, AR + GRISE)]);
+  const g = new THREE.ExtrudeGeometry(sh, {depth: y1 - y0, bevelEnabled: false}); g.translate(0, 0, OY - y1); add(grp, mat, g); } };
+gable(29.65, 29.79, AWALL, 'L1', 'plasterUp');   // fundo do palco, por dentro
+gable(31.52, 31.62, AR - 0.02, 'roof', 'plasterUp'); // oitões dos fundos (sobre a varanda)
+gable(11.2, 11.36, AWALL, 'L1', 'plasterUp');    // oitões da frente
+const braces = (yf) => { for (let k = 0; k < 3; k++) { const xa = AX0 + k * GW, xb = xa + GW, xc = xa + GH, zt = AR + GRISE;
+  add('roof', 'braceWood', boxP(xc - .08, yf - .03, xc + .08, yf + .03, AR, zt - .12));
+  add('roof', 'braceWood', beam3([xa + .55, yf, AR + .1], [xc - .06, yf, AR + GRISE * .6], .06, .16)); add('roof', 'braceWood', beam3([xb - .55, yf, AR + .1], [xc + .06, yf, AR + GRISE * .6], .06, .16));
+  add('roof', 'timber', boxP(xa, yf - .035, xb, yf + .035, AR - .1, AR + .05)); } };
+braces(31.66); braces(11.14);
+flag('roof', 'plasterUp', {cast: false}); flag('roof', 'braceWood', {cast: false}); flag('roof', 'timber', {cast: false});
+// estrutura interna aparente
+{ const bm = g => add('ceilUp', 'beamWood', g);
   bm(beam3([AX0 + .12, AY0 + .12, AR - .2], [AX1 - .12, AY0 + .12, AR - .2], .26, .4)); bm(beam3([AX0 + .12, AY1 - .12, AR - .2], [AX1 - .12, AY1 - .12, AR - .2], .26, .4));
-  bm(beam3([AX0 + .12, AY0 + .12, AR - .2], [AX0 + .12, AY1 - .12, AR - .2], .26, .4)); bm(beam3([AX1 - .12, AY0 + .12, AR - .2], [AX1 - .12, AY1 - .12, AR - .2], .26, .4));
-  for (const [c, r] of [[A, P], [Bc, P], [Cc, Q], [Dc, Q]]) bm(beam3(onR(c[0], c[1], .22), onR(r[0], r[1], .22), .22, .34));
-  bm(beam3(onR(ACX, yP, .22), onR(ACX, yQ, .22), .24, .36));
-  for (let y = AY0 + 0.9; y < AY1 - 0.5; y += 0.92) { const d = Math.min(y - AY0, AY1 - y, AHW); if (d < .5) continue; bm(beam3(onR(AX0 + .05, y, .12), onR(AX0 + d - .12, y, .12), .1, .2)); bm(beam3(onR(AX1 - .05, y, .12), onR(AX1 - d + .12, y, .12), .1, .2)); }
-  for (let x = AX0 + 0.9; x < AX1 - 0.5; x += 0.92) { const d = Math.min(x - AX0, AX1 - x); if (d < .5) continue; bm(beam3(onR(x, AY0 + .05, .12), onR(x, AY0 + d - .12, .12), .1, .2)); bm(beam3(onR(x, AY1 - .05, .12), onR(x, AY1 - d + .12, .12), .1, .2)); }
-  for (const [yt, xa, xb] of [[22.03, 185.57, 191.13], [16.2, 184.2, 192.5]]) { const zt = audZ(ACX, yt) - .2;
-    bm(beam3([AX0 + .1, yt, AR - .2], [AX1 - .1, yt, AR - .2], .22, .42)); add('ceilUp', 'beamWood', boxP(ACX - .11, yt - .09, ACX + .11, yt + .09, AR - .2, zt));
-    bm(beam3([xa, yt, AR], [ACX - .1, yt, zt - .9], .16, .26)); bm(beam3([xb, yt, AR], [ACX + .1, yt, zt - .9], .16, .26)); }
-  MAT.beamWood = M({map: T.wood, color: 0x5c3d28, roughness: .55}); flag('ceilUp', 'beamWood', {cast: false});
-  // varal de lâmpadas (festoon) ao longo da viga de borda, tesouras e espigões
+  for (const x of [AX0 + .12, AX0 + GW, AX0 + 2 * GW, AX1 - .12]) bm(beam3([x, AY0 + .12, AR - .2], [x, AY1 - .12, AR - .2], .26, .42)); // vigas de borda e calhas (vales)
+  for (let k = 0; k < 3; k++) { const xc = AX0 + GH + k * GW; bm(beam3([xc, AY0 + .1, AR + GRISE - .2], [xc, AY1 - .1, AR + GRISE - .2], .2, .3));
+    for (let y = AY0 + 0.75; y < AY1 - 0.4; y += 0.9) for (const sg of [-1, 1]) bm(beam3([xc + sg * (GH - .1), y, AR + .02], [xc + sg * .1, y, AR + GRISE - .14], .09, .18)); }
+  for (const yt of [22.03, 16.2]) { bm(beam3([AX0 + .1, yt, AR - .2], [AX1 - .1, yt, AR - .2], .22, .42));
+    for (let k = 0; k < 3; k++) { const xc = AX0 + GH + k * GW; add('ceilUp', 'beamWood', boxP(xc - .09, yt - .08, xc + .09, yt + .08, AR - .2, AR + GRISE - .3));
+      bm(beam3([xc - GH + .4, yt, AR - .05], [xc - .09, yt, AR + GRISE * .55], .14, .22)); bm(beam3([xc + GH - .4, yt, AR - .05], [xc + .09, yt, AR + GRISE * .55], .14, .22)); } }
+  flag('ceilUp', 'beamWood', {cast: false});
+  // varal de lâmpadas: vigas de borda, calhas, cumeeiras e tesouras
   const bulbs = [], wire = [];
-  const run = (a, b, sag, step = .62) => { const n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / step)); let prev = null;
+  const run = (a, b, sag, step = .55) => { const n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / step)); let prev = null;
     for (let i = 0; i <= n; i++) { const t = i / n, p = W3(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t - sag * 4 * t * (1 - t)); if (i > 0 && i < n) bulbs.push(p); if (prev) wire.push(prev, p); prev = p; } };
-  const runSeg = (a, b, sag, span = 3.2) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, Math.round(L / span)); for (let i = 0; i < k; i++) { const t0 = i / k, t1 = (i + 1) / k; run(a.map((v, j) => v + (b[j] - v) * t0), a.map((v, j) => v + (b[j] - v) * t1), sag, .55); } };
-  const rz = AR - .42;
-  runSeg([AX0 + .3, AY0 + .3, rz], [AX1 - .3, AY0 + .3, rz], .14); runSeg([AX1 - .3, AY0 + .3, rz], [AX1 - .3, AY1 - .3, rz], .14); runSeg([AX1 - .3, AY1 - .3, rz], [AX0 + .3, AY1 - .3, rz], .14); runSeg([AX0 + .3, AY1 - .3, rz], [AX0 + .3, AY0 + .3, rz], .14);
-  for (const yt of [22.03, 16.2]) runSeg([AX0 + .3, yt + .2, AR - .45], [AX1 - .3, yt + .2, AR - .45], .16);
-  for (const [c, r] of [[A, P], [Bc, P], [Cc, Q], [Dc, Q]]) { const a = onR(c[0] + Math.sign(r[0] - c[0]) * .5, c[1] + Math.sign(r[1] - c[1]) * .5, .45), b = onR(r[0] - Math.sign(r[0] - c[0]) * .5, r[1] - Math.sign(r[1] - c[1]) * .5, .45); runSeg(a, b, .18, 2.6); }
-  const bulbMat = new THREE.MeshBasicMaterial({color: new THREE.Color(2.2, 1.7, 1.0)});
-  const im = new THREE.InstancedMesh(new THREE.SphereGeometry(.036, 10, 8), bulbMat, bulbs.length); const mm = new THREE.Matrix4();
+  const runSeg = (a, b, sag, span = 3.0) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, Math.round(L / span)); for (let i = 0; i < k; i++) { const t0 = i / k, t1 = (i + 1) / k; run(a.map((v, j) => v + (b[j] - v) * t0), a.map((v, j) => v + (b[j] - v) * t1), sag); } };
+  const rz = AR - .45;
+  runSeg([AX0 + .3, AY0 + .3, rz], [AX1 - .3, AY0 + .3, rz], .14); runSeg([AX0 + .3, AY1 - .3, rz], [AX1 - .3, AY1 - .3, rz], .14);
+  for (const x of [AX0 + .3, AX0 + GW, AX0 + 2 * GW, AX1 - .3]) runSeg([x, AY0 + .3, rz], [x, AY1 - .3, rz], .14);
+  for (let k = 0; k < 3; k++) runSeg([AX0 + GH + k * GW, AY0 + .4, AR + GRISE - .5], [AX0 + GH + k * GW, AY1 - .4, AR + GRISE - .5], .16);
+  for (const yt of [22.03, 16.2]) runSeg([AX0 + .3, yt + .2, AR - .5], [AX1 - .3, yt + .2, AR - .5], .16);
+  const im = new THREE.InstancedMesh(new THREE.SphereGeometry(.036, 10, 8), new THREE.MeshBasicMaterial({color: new THREE.Color(2.2, 1.7, 1.0)}), bulbs.length); const mm = new THREE.Matrix4();
   bulbs.forEach((p, i) => { mm.makeTranslation(p.x, p.y - .06, p.z); im.setMatrixAt(i, mm); }); G('ceilUp').add(im);
   G('ceilUp').add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(wire), new THREE.LineBasicMaterial({color: 0x1b1b1b})));
-  // luminárias pendentes de fibra trançada
+  // pendentes de fibra trançada sob as cumeeiras
   const rat = tex(256, 128, (x, w, h) => { x.clearRect(0, 0, w, h); x.strokeStyle = '#d9a75e'; x.lineWidth = 7; for (let i = -8; i < 16; i++) { x.beginPath(); x.moveTo(i * 26, 0); x.lineTo(i * 26 + h, h); x.stroke(); x.beginPath(); x.moveTo(i * 26 + h, 0); x.lineTo(i * 26, h); x.stroke(); } x.strokeStyle = '#b8823e'; x.lineWidth = 10; x.beginPath(); x.moveTo(0, 5); x.lineTo(w, 5); x.moveTo(0, h - 5); x.lineTo(w, h - 5); x.stroke(); }, 1); rat.repeat.set(3, 1);
-  const ratMat = new THREE.MeshStandardMaterial({map: rat, alphaTest: .45, transparent: false, side: THREE.DoubleSide, roughness: .8, emissive: 0xffb15c, emissiveMap: rat, emissiveIntensity: .55});
+  const ratMat = new THREE.MeshStandardMaterial({map: rat, alphaTest: .45, side: THREE.DoubleSide, roughness: .8, emissive: 0xffb15c, emissiveMap: rat, emissiveIntensity: .55});
   const glow = new THREE.MeshBasicMaterial({color: new THREE.Color(2.4, 1.9, 1.2)});
-  for (const [x, y] of [[184.6, 18.3], [192.1, 18.3], [184.6, 25.2], [192.1, 25.2], [188.35, 15.2]]) { const zc = H + 4.55;
-    const lampG = new THREE.Group(); lampG.position.copy(W3(x, y, zc)); G('ceilUp').add(lampG);
-    lampG.add(new THREE.Mesh(new THREE.CylinderGeometry(.42, .56, .8, 28, 1, true), ratMat)); lampG.add(new THREE.Mesh(new THREE.SphereGeometry(.09, 12, 10), glow));
-    add('ceilUp', 'black', tubeW([x, y, zc + .4], [x, y, audZ(x, y)], .008)); }
+  for (const [x, y] of [[AX0 + GH, 18.6], [AX0 + GH, 25.4], [AX0 + GH + GW, 14.6], [AX0 + GH + GW, 19.6], [AX0 + GH + 2 * GW, 18.6], [AX0 + GH + 2 * GW, 25.4]]) { const zc = H + 4.4;
+    const lg = new THREE.Group(); lg.position.copy(W3(x, y, zc)); G('ceilUp').add(lg);
+    lg.add(new THREE.Mesh(new THREE.CylinderGeometry(.42, .56, .8, 28, 1, true), ratMat)); lg.add(new THREE.Mesh(new THREE.SphereGeometry(.09, 12, 10), glow));
+    add('ceilUp', 'black', tubeW([x, y, zc + .4], [x, y, audZ(x) - .02], .008)); }
 }
-// cobertura: condensadoras na laje do hall e placas solares nas águas leste/oeste (ilustrativo)
-{ for (let i = 0; i < 4; i++) { const x = 197.3 + (i % 2) * 1.8, y = 17.0 + Math.floor(i / 2) * 1.7; add('roof', 'hvac', boxP(x, y, x + 1.2, y + .8, ROOF1, ROOF1 + 1.0)); add('roof', 'black', new THREE.CylinderGeometry(.3, .3, .03, 16).translate(x + .6 - OX, ROOF1 + 1.02, OY - y - .4)); }
-  MAT.hvac = M({color: 0xd9dadc, roughness: .5, metalness: .3});
-  const panelT = tex(256, 512, (x, w, h) => { x.fillStyle = '#16233f'; x.fillRect(0, 0, w, h); x.strokeStyle = '#5b6b8c'; x.lineWidth = 2; for (let i = 0; i <= 6; i++) { x.beginPath(); x.moveTo(0, i * h / 6); x.lineTo(w, i * h / 6); x.stroke(); } for (let j = 0; j <= 3; j++) { x.beginPath(); x.moveTo(j * w / 3, 0); x.lineTo(j * w / 3, h); x.stroke(); } x.strokeStyle = '#c9ccd1'; x.lineWidth = 8; x.strokeRect(0, 0, w, h); }, 1, 1);
-  MAT.solar = new THREE.MeshStandardMaterial({map: panelT, roughness: .25, metalness: .4, envMapIntensity: 1.2});
-  const ang = Math.atan(ATAN);
-  for (let y = 14.0; y < 27.2; y += 1.1) for (const d of [1.3, 2.45, 3.6]) for (const sgn of [1, -1]) { if (d > Math.min(y - AY0, AY1 - y) - .8) continue; const x = sgn > 0 ? AX0 + d : AX1 - d;
-    const g = new THREE.BoxGeometry(1.05, .04, 1.02); g.rotateZ(sgn * ang); g.translate(x - OX, audZ(x, y) + 0.2, OY - y); add('roof', 'solar', g); } }
+// hall: telhado de duas águas (cumeeira norte-sul) com oitões; faixa norte e marquise com laje
+const HX0 = 196.68, HX1 = 202.0, HCX = (HX0 + HX1) / 2, HHW = (HX1 - HX0) / 2, HT = Math.tan(32 * Math.PI / 180), HY0 = 10.6, HY1 = 23.2, HE = AR + 0.16;
+const hallZ = x => HE + HT * (HHW - Math.abs(x - HCX)) - HT * HHW + HT * Math.min(HHW, Math.max(0, Math.min(x - HX0, HX1 - x)));
+{ const zr = x => HE + HT * Math.max(0, Math.min(x - HX0, HX1 - x)), uvf = p => [p[1], Math.abs(p[0] - HCX) * 1.2];
+  add('roof', 'roofTile', quad3([[HX0, HY0, zr(HX0)], [HCX, HY0, zr(HCX)], [HCX, HY1, zr(HCX)], [HX0, HY1, zr(HX0)]], false, uvf));
+  add('roof', 'roofTile', quad3([[HCX, HY0, zr(HCX)], [HX1, HY0, zr(HX1)], [HX1, HY1, zr(HX1)], [HCX, HY1, zr(HCX)]], false, uvf));
+  add('roof', 'audPlank', quad3([[201.5, HY0, zr(201.5) - .16], [HX1, HY0, zr(HX1) - .16], [HX1, HY1, zr(HX1) - .16], [201.5, HY1, zr(201.5) - .16]], true, uvf));
+  add('roof', 'roofTile', beam3([HCX, HY0, zr(HCX) + .06], [HCX, HY1, zr(HCX) + .06], .3, .14));
+  for (const y of [HY0, HY1]) { add('roof', 'timber', beam3([HX0, y, zr(HX0) + .02], [HCX, y, zr(HCX) + .02], .07, .3)); add('roof', 'timber', beam3([HCX, y, zr(HCX) + .02], [HX1, y, zr(HX1) + .02], .07, .3)); }
+  add('roof', 'timber', boxP(HX1 - .02, HY0, HX1 + .05, HY1, zr(HX1) - .28, zr(HX1) + .02));
+  for (const [y0, y1, yf] of [[11.2, 11.36, 11.14], [22.56, 22.72, 22.78]]) { const xa = 196.76, xb = 201.5;
+    const sh = new THREE.Shape([new THREE.Vector2(xa - OX, HTOP - .05), new THREE.Vector2(xb - OX, HTOP - .05), new THREE.Vector2(xb - OX, zr(xb) - .05), new THREE.Vector2(HCX - OX, zr(HCX) - .05), new THREE.Vector2(xa - OX, zr(xa) - .05)]);
+    const g = new THREE.ExtrudeGeometry(sh, {depth: y1 - y0, bevelEnabled: false}); g.translate(0, 0, OY - y1); add('roof', 'plasterUp', g);
+    add('roof', 'braceWood', boxP(HCX - .07, yf - .03, HCX + .07, yf + .03, HTOP, zr(HCX) - .15)); add('roof', 'braceWood', beam3([xa + .5, yf, HTOP + .05], [HCX - .05, yf, HTOP + (zr(HCX) - HTOP) * .6], .06, .14)); add('roof', 'braceWood', beam3([xb - .5, yf, HTOP + .05], [HCX + .05, yf, HTOP + (zr(HCX) - HTOP) * .6], .06, .14));
+    add('roof', 'timber', boxP(xa, yf - .035, xb, yf + .035, HTOP - .1, HTOP + .05)); }
+  const NORTH = [[196.6, 22.72], [199.2, 22.72], [199.2, 31.95], [196.6, 31.95]], PORCH = [[189.09, 10.0], [196.6, 10.0], [196.6, 11.3], [189.09, 11.3]];
+  add('roof', 'roof', prism([NORTH], HRF - 0.3, HRF)); add('roof', 'roof', prism([PORCH], HRF - 0.3, HRF)); flag('roof', 'roof', {cast: false});
+  add('roof', 'timber', boxP(189.0, 9.92, 196.68, 10.0, HRF - .32, HRF + .04)); add('roof', 'timber', boxP(196.6, 31.95, 199.2, 32.03, HRF - .32, HRF + .04));
+  const HALLC = [[196.6, 10.0], [196.76, 10.0], [196.76, 11.2], [201.5, 11.2], [201.5, 22.72], [199.2, 22.72], [199.2, 29.79], [196.6, 29.79]];
+  add('ceilUp', 'ceilDark', flatDown([HALLC, VOID], HRF - 0.305)); add('ceilUp', 'ceilDark', flatDown([PORCH], HRF - 0.305)); flag('ceilUp', 'ceilDark', {cast: false}); }
+// varanda dos fundos (pavimento superior) com guarda-corpo de vidro e pilares metálicos até a cobertura
+{ add('L1', 'slab', boxP(179.94, 29.79, 199.2, 31.6, H - 0.25, H)); add('L1', 'tile', flat(rect(179.94, 29.79, 199.2, 31.6), H + 0.004));
+  add('L1', 'rail', seg(179.98, 31.52, 199.16, 31.52, 0.02, H, H + 1.08)); add('L1', 'rail', seg(179.98, 29.82, 179.98, 31.52, 0.02, H, H + 1.08)); add('L1', 'rail', seg(199.16, 29.82, 199.16, 31.52, 0.02, H, H + 1.08));
+  add('L1', 'pillar', boxP(179.94, 31.5, 199.2, 31.6, H + 1.05, H + 1.1));
+  for (const x of [180.0, AX0 + GW, AX0 + 2 * GW, 196.6, 199.1]) add('L1', 'pillar', boxP(x - .1, 31.5, x + .1, 31.7, 0, AR - .02));
+  add('L1', 'pillar', boxP(179.94, 31.48, 199.2, 31.72, H - 0.32, H + 0.02)); add('L1', 'pillar', boxP(179.94, 31.5, 196.6, 31.7, AR - 0.3, AR - 0.02));
+  MAT.pillar = M({color: 0x3c3f45, roughness: .45, metalness: .5}); flag('L1', 'pillar', {collide: true}); }
 // facade sign panel (south)
 // bridge + volunteers (elevated at +4.0)
 add('L1', 'slab', boxP(190.97, 4.84, 192.47, 10.0, H - 0.3, H));
@@ -610,10 +639,10 @@ function glassSpec(lv, x0, y0, x1, y1) {
     return [1.0, 2.3, H];
   }
   if (my < 5) return [H, H + 2.9, H + 3.2];
-  if (!vert && my > 29.4) return [H + 0.6, H + 3.0, ROOF1 + 0.8];
-  if (vert && (mx < 180.3 || Math.abs(mx - 196.7) < .3)) return [H + 0.9, H + 3.0, ROOF1 + 0.8];
-  if (vert && mx > 201) return [H + 0.9, H + 3.0, ROOF1 + 0.8];
-  if (onPer(mx, my)) return [H + 0.9, H + 2.6, ROOF1 + 0.8];
+  if (!vert && my > 29.4) return [H + 0.6, H + 3.0, HTOP];
+  if (vert && (mx < 180.3 || Math.abs(mx - 196.7) < .3)) return [H + 0.9, H + 3.0, HTOP];
+  if (vert && mx > 201) return [H + 0.9, H + 3.0, HTOP];
+  if (onPer(mx, my)) return [H + 0.9, H + 2.6, HTOP];
   return [H + 0.9, H + 2.4, H + 3.0];
 }
 for (const lv of [0, 1]) for (const s of D['L' + lv].glass) {
@@ -633,19 +662,24 @@ for (const lv of [0, 1]) {
   for (const p of D['L' + lv].gaps) {
     const xs = p[0].map(q => q[0]), ys = p[0].map(q => q[1]);
     const mx = (Math.min(...xs) + Math.max(...xs)) / 2, my = (Math.min(...ys) + Math.max(...ys)) / 2;
-    const top = lv ? (onPer(mx, my) ? (lowZone(mx, my) ? AWALL : ROOF1 + 0.8) : H + 3.0) : H;
+    const top = lv ? (onPer(mx, my) ? (lowZone(mx, my) ? AWALL : HTOP) : H + 3.0) : H;
     add(lv ? (my < 5.5 ? 'vol' : 'L1') : 'L0', 'plaster', prism(p, base + 2.1, top));
   }
   for (const [x0, y0, x1, y1] of D['L' + lv].leaves) add(lv ? (y1 < 5.5 ? 'vol' : 'L1') : 'L0', 'door', boxP(x0, y0, x1, y1, base + 0.01, base + 2.1));
 }
 // porch (front vestibule) closures above openings + parapet coping + fins
-add('L1', 'plasterUp', seg(189.06, 10.06, 196.76, 10.06, 0.18, H + 2.6, ROOF1 + 0.8));
-add('L1', 'plasterUp', seg(189.15, 9.97, 189.15, 11.2, 0.18, H + 2.6, ROOF1 + 0.8));
-for (const p of L1.perHi) add('roof', 'coping', prism(p, ROOF1 + 0.8, ROOF1 + 0.86));
+add('L1', 'plasterUp', seg(189.06, 10.06, 196.76, 10.06, 0.18, H + 2.6, HTOP));
+add('L1', 'plasterUp', seg(189.15, 9.97, 189.15, 11.2, 0.18, H + 2.6, HTOP));
+for (const p of L1.perHi) add('roof', 'coping', prism(p, HTOP, HTOP + 0.06));
 MAT.coping = M({color: 0x3a3c41, roughness: .5, metalness: .4});
-for (let y = 12.0; y < 29.4; y += 0.55) add('L1', 'fin', boxP(179.62, y, 179.86, y + 0.06, H + 0.4, AR - 0.12));
-MAT.fin = M({color: 0x2e3035, roughness: .45, metalness: .6});
-add('L1', 'fin', boxP(179.5, 11.9, 179.9, 29.5, AR - 0.22, AR - 0.1));
+// enxaimel (madeira escura aparente) nas fachadas oeste e sul
+for (const y of [11.25, 14.3, 19.25, 22.27, 25.2, 28.5, 29.74]) add('L1', 'timber', boxP(179.88, y - .07, 179.95, y + .07, H, AWALL));
+for (const z of [H, AWALL - .18]) { add('L1', 'timber', boxP(179.88, 11.18, 179.95, 29.81, z, z + .18)); add('L1', 'timber', boxP(179.88, 11.12, 189.09, 11.2, z, z + .18)); }
+for (const x of [179.95, 188.98]) add('L1', 'timber', boxP(x - .07, 11.12, x + .07, 11.2, H, AWALL));
+for (const [ya, yb] of [[11.4, 14.1], [26.2, 28.3]]) { add('L1', 'timber', beam3([179.9, ya, H + .25], [179.9, yb, AWALL - .3], .05, .14)); }
+for (const y of [29.81]) add('L1', 'timber', boxP(179.94, y, 199.2, y + .06, H - .3, H));
+
+
 // facade sign
 { const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const x = c.getContext('2d');
   x.fillStyle = '#16171b'; x.fillRect(0, 0, 1024, 256); x.fillStyle = '#ffffff'; x.font = '800 92px Inter,Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
@@ -873,7 +907,7 @@ function shrub(x, y, h0, r = .55) { const g = new THREE.Group(); g.position.copy
 const inLot = (x, y) => { const poly = S.lot[0][0]; let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
 const nearRoad = (x, y) => S.roadL.some((p, i) => Math.hypot((p[0] + S.roadR[i][0]) / 2 - x, (p[1] + S.roadR[i][1]) / 2 - y) < 5.5);
 let nt = 0;
-for (let i = 0; i < 500 && nt < 34; i++) { const x = rnd(178.5, 224), y = rnd(46, 80); if (!inLot(x, y) || nearRoad(x, y) || Math.hypot(x - 187.15, y - 69.19) < 6 || (x < 191 && y < 47)) continue; tree(x, y, HP); nt++; }
+for (let i = 0; i < 500 && nt < 34; i++) { const x = rnd(178.5, 224), y = rnd(46, 80); if (!inLot(x, y) || nearRoad(x, y) || Math.hypot(x - 187.15, y - 69.19) < 6 || (x < 191 && y < 47) || (x > 188.5 && x < 207.5 && y > 45.5 && y < 59.5) || (x < 187 && y < 52)) continue; tree(x, y, HP); nt++; }
 for (let i = 0; i < 90; i++) { const x = rnd(120, 300), y = rnd(-60, 150); if (y < 25 && !(x < 150 || x > 300)) continue; if (inLot(x, y) || (x > 170 && x < 232 && y < 90)) continue; tree(x, y, fOut(x, y), 1.25); }
 for (let s = 0; s < 100; s += 9) { const x = 178 + 0.9773 * s - 0.212 * 1.5, y = 4.0 + 0.212 * s - 0.9773 * 1.5; if ((x > 183 && x < 199) || Math.abs(x - 205) < 4) continue; tree(x, y, H, .8); }
 // shrubs: south garden, talude, plateau edge, along hall planter
@@ -902,8 +936,28 @@ function lamp(x, y, h0, ht = 6, r = 7) { const g = new THREE.Group(); g.position
 for (let s = -10; s < 108; s += 12) { const x = 176.62 + .9773 * s + .212 * 2.6, y = 3.63 + .212 * s - .9773 * 2.6; if (Math.abs(x - 191.7) < 2) continue; lamp(x, y, H); }
 for (const [px, py] of [sd(0.4, 5.2), sd(19.0, 9.6)]) lamp(px, py, H, 4.2, 7);
 for (let s = -6; s < 104; s += 16) { const [x, y] = sd(s, 15.2 + shiftS(s)); lamp(x, y, HS + 0.012, 8, 11); }
-for (const [x, y] of [[180, 50], [196, 50], [183, 60], [198, 64], [205, 66], [192, 74]]) lamp(x, y, HP, 3.5, 6);
+for (const [x, y] of [[178.6, 53], [208.6, 53], [183, 60], [198, 64], [205, 66], [192, 74]]) lamp(x, y, HP, 3.5, 6);
 for (const [x, y] of [[207.6, 22], [207.6, 30], [202.3, 26]]) lamp(x, y, 0.03, 3.2, 5);
+// jardim dos fundos (fotos): mesas de piquenique, fogueira com pedriscos, floreiras brancas e varal de lâmpadas
+{ const picMat = M({map: T.wood, color: 0xd08a52, roughness: .6});
+  const pic = (x, y, r) => { const g = new THREE.Group(); g.position.copy(W3(x, y, HP + 0.03)); g.rotation.y = r; G('site').add(g);
+    addMesh(B(2.1, .06, .82, 0, .76, 0), picMat, g); for (const sz of [-1, 1]) addMesh(B(2.1, .05, .28, 0, .45, sz * .72), picMat, g);
+    for (const sx of [-.8, .8]) { for (const sz of [-1, 1]) { addMesh(B(.07, .9, .07, sx, .38, sz * .3, sz * .55), picMat, g); addMesh(B(.07, .55, .07, sx, .22, sz * .72), picMat, g); } addMesh(B(.07, .07, 1.7, sx, .4, 0), picMat, g); } };
+  for (const [x, y, r] of [[192.5, 48.6, .15], [196.8, 48.2, -.1], [201.2, 48.9, .2], [193.4, 52.4, -.05], [197.6, 52.0, .12], [202.0, 52.6, -.18], [194.2, 56.0, .08], [199.0, 55.8, -.12]]) pic(x, y, r);
+  add('site', 'gravel', boxP(180.6, 46.2, 186.0, 50.6, HP, HP + 0.05)); MAT.gravel = M({color: 0xd9c6a2, roughness: 1, map: T.conc});
+  add('site', 'timber', boxP(180.5, 46.1, 186.1, 46.2, HP, HP + .1)); add('site', 'timber', boxP(180.5, 50.6, 186.1, 50.7, HP, HP + .1)); add('site', 'timber', boxP(180.5, 46.1, 180.6, 50.7, HP, HP + .1)); add('site', 'timber', boxP(186.0, 46.1, 186.1, 50.7, HP, HP + .1));
+  { const g = new THREE.Group(); g.position.copy(W3(183.3, 48.4, HP + .05)); G('site').add(g); const brick = M({color: 0x8c4a35, roughness: .9});
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 12; i++) { const a = (i + r * .5) / 12 * Math.PI * 2; const b = addMesh(B(.36, .11, .18, 0, 0, 0), brick, g); b.position.set(Math.cos(a) * .62, .06 + r * .12, Math.sin(a) * .62); b.rotation.y = -a + Math.PI / 2; }
+    addMesh(C(.5, .05, 0, .03, 0, 16), M({color: 0x2a2522, roughness: 1}), g); for (let i = 0; i < 4; i++) addMesh(C(.05, .6, 0, .12, 0, 6).rotateZ(Math.PI / 2).rotateY(i * .8), MAT.woodDark, g); }
+  for (const [x, y] of [[184.0, 45.1], [193.0, 45.1]]) { add('site', 'wallWhite', boxP(x - 1.0, y - .55, x + 1.0, y + .55, HP, HP + .62)); add('site', 'soil', boxP(x - .92, y - .47, x + .92, y + .47, HP + .5, HP + .58)); shrub(x - .5, y, HP + .55, .38); shrub(x + .5, y, HP + .55, .38); }
+  const posts = [[189.0, 46.6], [189.0, 58.6], [206.8, 46.6], [206.8, 58.6], [197.9, 46.0], [197.9, 59.2]];
+  for (const [x, y] of posts) add('site', 'timber', boxP(x - .07, y - .07, x + .07, y + .07, HP, HP + 4.3));
+  const bulbs = [], wire = [], ht = HP + 4.2;
+  const run = (a, b, sag) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .9); let prev = null; for (let i = 0; i <= n; i++) { const t = i / n, p = W3(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, ht - sag * 4 * t * (1 - t)); if (i > 0 && i < n) bulbs.push(p); if (prev) wire.push(prev, p); prev = p; } };
+  run(posts[0], posts[4], .5); run(posts[4], posts[2], .5); run(posts[1], posts[5], .5); run(posts[5], posts[3], .5); run(posts[0], posts[5], .9); run(posts[4], posts[3], .9); run(posts[1], posts[4], .9); run(posts[5], posts[2], .9);
+  const im = new THREE.InstancedMesh(new THREE.SphereGeometry(.06, 10, 8), new THREE.MeshBasicMaterial({color: new THREE.Color(2.0, 1.6, 1.0)}), bulbs.length); const mm = new THREE.Matrix4();
+  bulbs.forEach((p, i) => { mm.makeTranslation(p.x, p.y - .08, p.z); im.setMatrixAt(i, mm); }); G('site').add(im);
+  G('site').add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(wire), new THREE.LineBasicMaterial({color: 0x1b1b1b}))); }
 // gazebo (octagon) on the plateau
 { const g = new THREE.Group(); g.position.copy(W3(187.15, 69.19, HP)); G('site').add(g);
   const R = 3.48 / Math.cos(Math.PI / 8);
@@ -1227,7 +1281,7 @@ function animateActors(t, dt) {
 
 // ---------- lights (night / stage) ----------
 const roomLights = [];
-for (const [x, y, h, i, d] of [[188.3, 22, H + 4.4, 30, 22], [188.3, 14, H + 4.2, 20, 18], [188.5, 19.5, 3.4, 10, 12], [199, 18, 3.4, 6, 9], [199, 17, H + 5, 8, 10], [215, 28, 5.2, 18, 20], [221, 20, 2.8, 6, 8], [187.5, 1.8, H + 2.9, 6, 9]]) {
+for (const [x, y, h, i, d] of [[188.3, 22, H + 4.4, 30, 22], [188.3, 14, H + 4.2, 20, 18], [188.5, 19.5, 3.4, 10, 12], [199, 18, 3.4, 6, 9], [199, 17, H + 3.1, 8, 10], [215, 28, 5.2, 18, 20], [221, 20, 2.8, 6, 8], [187.5, 1.8, H + 2.9, 6, 9]]) {
   const l = new THREE.PointLight(0xffd9a8, 0, d, 1.6); l.position.copy(W3(x, y, h)); l.userData.i = i; scene.add(l); roomLights.push(l); }
 const spots = [];
 const beamMat = new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide});
