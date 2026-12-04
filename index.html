@@ -411,30 +411,34 @@ function blackRail(pts, h = 1.0, pick = 0.12) { for (let i = 0; i < pts.length -
     const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(L / pick));
     for (let k = 0; k <= n; k++) { if (k === n && i < pts.length - 2) continue; const t = k / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t, z = z0 + (z1 - z0) * t; add('site', 'railBlack', boxP(x - (k % 10 ? .007 : .02), y - (k % 10 ? .007 : .02), x + (k % 10 ? .007 : .02), y + (k % 10 ? .007 : .02), z + .12, z + h)); } } }
 MAT.railBlack = M({color: 0x161718, roughness: .5, metalness: .4});
-{ const NS = 7, Y0 = 34.11, Y1 = 36.61, tr = (Y1 - Y0) / NS, rz = -HP / NS;
-  // escada central (x 189,17 a 191,01), 7 degraus até o gramado
-  for (let i = 0; i < NS; i++) add('site', 'conc', boxP(189.17, Y0 + i * tr, 191.01, Y0 + (i + 1) * tr, HP, -(i + 1) * rz));
-  add('site', 'conc', boxP(189.17, Y1, 191.01, Y1 + 0.6, HP, HP + 0.02));
-  // rampa à direita (x 187,17 a 189,17) descendo até o gramado, com mureta branca baixa
-  const rz2 = y => HP + 0.02 + (-HP - 0.02) * (44.11 - y) / (44.11 - Y0);
+{ const Y0 = 34.11, Y1 = 36.61, XE = 200.11, XL = 189.17, ZL = -0.6;
   const tri = (P, both = true) => { const V = P.map(p => W3(...p)), pos = []; const push = o => o.forEach(k => pos.push(V[k].x, V[k].y, V[k].z)); push([0, 1, 2, 0, 2, 3]); if (both) push([0, 2, 1, 0, 3, 2]); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g; };
-  add('site', 'conc', tri([[187.17, Y0, rz2(Y0)], [189.17, Y0, rz2(Y0)], [189.17, 44.11, rz2(44.11)], [187.17, 44.11, rz2(44.11)]]));
-  // muretas laterais da rampa (acompanham a inclinação)
-  for (const [x0, x1, ya] of [[187.02, 187.17, Y0], [189.17, 189.3, Y1 + .6]]) { const za = rz2(ya) + .3, zb = rz2(44.11) + .3;
-    add('site', 'wallWhite', tri([[x0, ya, HP], [x0, 44.11, HP], [x0, 44.11, zb], [x0, ya, za]])); add('site', 'wallWhite', tri([[x1, ya, HP], [x1, 44.11, HP], [x1, 44.11, zb], [x1, ya, za]]));
-    add('site', 'wallWhite', tri([[x0, ya, za], [x1, ya, za], [x1, 44.11, zb], [x0, 44.11, zb]])); add('site', 'wallWhite', boxP(x0, 44.0, x1, 44.11, HP, zb)); }
-  // muro de arrimo ao longo do pátio (com gradil preto em cima) e canteiro elevado em degrau à esquerda (leste)
-  add('site', 'wallWhite', boxP(191.01, 33.96, 200.11, 34.11, HP, 0.0));
-  add('site', 'wallWhite', boxP(191.01, 36.46, 200.11, 36.61, HP, HP + 0.55)); add('site', 'soil', boxP(191.01, 34.11, 200.11, 36.46, HP, HP + 0.5));
-  add('site', 'wallWhite', boxP(191.01, 34.11, 191.16, 36.61, HP, HP + 0.55));
+  // rampa em 2 lances (fotos/DXF): 1º lance junto ao muro do pátio, descendo da esquerda (leste) para a direita (oeste);
+  // patamar; 2º lance descendo para a frente (norte) até o gramado. Ao lado do 2º lance, degraus baixos de atalho.
+  const z1 = x => ZL * (XE - x) / (XE - XL), z2 = y => ZL + (HP + .02 - ZL) * (y - Y1) / (44.11 - Y1);
+  add('site', 'conc', tri([[XE, Y0, 0], [XE, Y1, 0], [XL, Y1, ZL], [XL, Y0, ZL]]));                 // 1º lance
+  add('site', 'conc', boxP(187.17, Y0, XL, Y1, HP, ZL));                                            // patamar
+  add('site', 'conc', tri([[187.17, Y1, ZL], [XL, Y1, ZL], [XL, 44.11, z2(44.11)], [187.17, 44.11, z2(44.11)]])); // 2º lance
+  // degraus de atalho do patamar ao gramado (x 189,17 a 191,01)
+  { const ys = [36.61, 37.31, 38.01, 38.71, 39.41, 40.11, 40.6]; for (let i = 0; i < 6; i++) add('site', 'conc', boxP(XL, ys[i], 191.01, ys[i + 1], HP, ZL + (HP - ZL) * (i + 1) / 6)); }
+  // muros: arrimo do pátio, mureta norte do 1º lance (acompanha a descida), muretas do 2º lance
+  add('site', 'wallWhite', boxP(187.02, 33.96, XE, Y0, HP, 0.0));
+  add('site', 'wallWhite', tri([[191.01, Y1, HP], [XE, Y1, HP], [XE, Y1, 0.05], [191.01, Y1, z1(191.01) + .05]])); add('site', 'wallWhite', tri([[191.01, Y1 + .15, HP], [XE, Y1 + .15, HP], [XE, Y1 + .15, 0.05], [191.01, Y1 + .15, z1(191.01) + .05]]));
+  add('site', 'wallWhite', tri([[191.01, Y1, z1(191.01) + .05], [XE, Y1, .05], [XE, Y1 + .15, .05], [191.01, Y1 + .15, z1(191.01) + .05]])); add('site', 'wallWhite', boxP(191.01, Y1, 191.16, Y1 + .15, HP, z1(191.01) + .05));
+  for (const [x0, x1, ya, yb] of [[187.02, 187.17, Y0, 44.11], [189.17, 189.3, 40.6, 44.11]]) { const za = (ya < Y1 ? ZL : z2(ya)) + .25, zb = z2(yb) + .25;
+    add('site', 'wallWhite', tri([[x0, ya, HP], [x0, yb, HP], [x0, yb, zb], [x0, ya, za]])); add('site', 'wallWhite', tri([[x1, ya, HP], [x1, yb, HP], [x1, yb, zb], [x1, ya, za]]));
+    add('site', 'wallWhite', tri([[x0, ya, za], [x1, ya, za], [x1, yb, zb], [x0, yb, zb]])); add('site', 'wallWhite', boxP(x0, yb - .11, x1, yb, HP, zb)); }
+  // corrimãos pretos nas duas descidas + gradil na borda do pátio
+  blackRail([[187.17, 34.04, 0], [XE, 34.04, 0]]);
+  blackRail([[XE, Y1 + .08, 0], [191.08, Y1 + .08, z1(191.08)], [XL + .05, Y1 + .08, ZL]]); blackRail([[XL + .05, Y1 + .08, ZL], [XL + .05, 44.0, z2(44.0)]]);
+  blackRail([[191.0, 36.7, ZL], [191.0, 40.6, HP]]);
   window.__bedPlants = () => {
-  for (let x = 191.6; x < 199.8; x += 0.75) { shrub(x, 35.0 + rnd(-.2, .2), HP + .5, rnd(.3, .42)); shrub(x + .35, 35.9 + rnd(-.15, .15), HP + .5, rnd(.25, .35)); }
-  { const leaf = M({color: 0x8a2f4a, roughness: .8}); for (let x = 191.5; x < 197; x += .5) { const m = new THREE.Mesh(new THREE.SphereGeometry(rnd(.22, .3), 8, 6), leaf); m.scale.y = .6; m.position.copy(W3(x, 37.0 + rnd(-.1, .1), HP + .12)); G('site').add(m); } }
-  add('site', 'wallWhite', boxP(192.4, 37.25, 194.6, 38.35, HP, HP + .62)); add('site', 'soil', boxP(192.48, 37.33, 194.52, 38.27, HP + .5, HP + .58));
+    { const leaf = M({color: 0x8a2f4a, roughness: .8}); for (let x = 191.6; x < 197; x += .5) { const m = new THREE.Mesh(new THREE.SphereGeometry(rnd(.22, .3), 8, 6), leaf); m.scale.y = .6; m.position.copy(W3(x, 37.1 + rnd(-.1, .1), HP + .12)); G('site').add(m); } }
+    for (let x = 197.3; x < 199.9; x += 0.6) shrub(x, 37.15 + rnd(-.1, .1), HP, rnd(.3, .4));
+    add('site', 'wallWhite', boxP(192.4, 37.75, 194.6, 38.85, HP, HP + .62)); add('site', 'soil', boxP(192.48, 37.83, 194.52, 38.77, HP + .5, HP + .58));
   };
-  window.__bedPlants2 = () => { shrub(192.95, 37.8, HP + .58, .42); shrub(193.75, 37.8, HP + .58, .38); }; { const t = new THREE.Mesh(new THREE.CylinderGeometry(.03, .04, 1.2, 6), MAT.woodDark); t.position.copy(W3(194.2, 37.8, HP + 1.15)); G('site').add(t); }
-  blackRail([[191.08, 34.04, 0], [200.11, 34.04, 0]]); blackRail([[191.05, Y0 - .05, 0], [191.05, Y1, HP], [191.05, Y1 + .55, HP]]);
-  blackRail([[200.11, 36.61, 0], [201.51, 36.61, 0], [201.51, 37.36, 0], [202.62, 37.36, 0]]); blackRail([[208.51, 37.36, 0], [213.9, 37.36, 0]]); blackRail([[220.1, 37.36, 0], [225.5, 37.36, 0]]);
+  window.__bedPlants2 = () => { shrub(192.95, 38.3, HP + .58, .42); shrub(193.75, 38.3, HP + .58, .38); }; { const t = new THREE.Mesh(new THREE.CylinderGeometry(.03, .04, 1.2, 6), MAT.woodDark); t.position.copy(W3(194.2, 38.3, HP + 1.15)); G('site').add(t); }
+  blackRail([[XE, 36.61, 0], [201.51, 36.61, 0], [201.51, 37.36, 0], [202.62, 37.36, 0]]); blackRail([[208.51, 37.36, 0], [213.9, 37.36, 0]]); blackRail([[220.1, 37.36, 0], [225.5, 37.36, 0]]);
   handrail([[213.9, 39.5, 3.0], [220.1, 39.5, 3.0]], 'site');
   flag('site', 'railBlack', {collide: true});
 }
@@ -917,7 +921,7 @@ function shrub(x, y, h0, r = .55) { const g = new THREE.Group(); g.position.copy
 const inLot = (x, y) => { const poly = S.lot[0][0]; let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
 const nearRoad = (x, y) => S.roadL.some((p, i) => Math.hypot((p[0] + S.roadR[i][0]) / 2 - x, (p[1] + S.roadR[i][1]) / 2 - y) < 5.5);
 let nt = 0;
-for (let i = 0; i < 500 && nt < 34; i++) { const x = rnd(178.5, 224), y = rnd(46, 80); if (!inLot(x, y) || nearRoad(x, y) || Math.hypot(x - 187.15, y - 69.19) < 6 || (x < 191 && y < 47) || (x > 176 && x < 191.8 && y > 45 && y < 60.5) || (x > 193.5 && x < 201 && y < 46)) continue; tree(x, y, HP); nt++; }
+for (let i = 0; i < 500 && nt < 34; i++) { const x = rnd(178.5, 224), y = rnd(46, 80); if (!inLot(x, y) || nearRoad(x, y) || Math.hypot(x - 187.15, y - 69.19) < 6 || (x < 191 && y < 47) || (x > 176 && x < 191.8 && y > 45 && y < 60.5) || (x > 193.5 && x < 201 && y < 46) || (x > 185 && x < 198 && y < 66)) continue; tree(x, y, HP); nt++; }
 for (let i = 0; i < 90; i++) { const x = rnd(120, 300), y = rnd(-60, 150); if (y < 25 && !(x < 150 || x > 300)) continue; if (inLot(x, y) || (x > 170 && x < 232 && y < 90)) continue; tree(x, y, fOut(x, y), 1.25); }
 for (let s = 0; s < 100; s += 9) { const x = 178 + 0.9773 * s - 0.212 * 1.5, y = 4.0 + 0.212 * s - 0.9773 * 1.5; if ((x > 183 && x < 199) || Math.abs(x - 205) < 4) continue; tree(x, y, H, .8); }
 // shrubs: south garden, talude, plateau edge, along hall planter
@@ -946,7 +950,7 @@ function lamp(x, y, h0, ht = 6, r = 7) { const g = new THREE.Group(); g.position
 for (let s = -10; s < 108; s += 12) { const x = 176.62 + .9773 * s + .212 * 2.6, y = 3.63 + .212 * s - .9773 * 2.6; if (Math.abs(x - 191.7) < 2) continue; lamp(x, y, H); }
 for (const [px, py] of [sd(0.4, 5.2), sd(19.0, 9.6)]) lamp(px, py, H, 4.2, 7);
 for (let s = -6; s < 104; s += 16) { const [x, y] = sd(s, 15.2 + shiftS(s)); lamp(x, y, HS + 0.012, 8, 11); }
-for (const [x, y] of [[192.6, 50.5], [208.6, 53], [183, 60], [198, 64], [205, 66], [192, 74]]) lamp(x, y, HP, 3.5, 6);
+for (const [x, y] of [[203.5, 47.5], [208.6, 53], [183, 60], [198, 64], [205, 66], [192, 74]]) lamp(x, y, HP, 3.5, 6);
 for (const [x, y] of [[207.6, 22], [207.6, 30], [202.3, 26]]) lamp(x, y, 0.03, 3.2, 5);
 window.__bedPlants(); window.__bedPlants2();
 // jardim dos fundos (fotos): mesas de piquenique, fogueira com pedriscos, floreiras brancas e varal de lâmpadas
